@@ -2,7 +2,7 @@
 
 Formular, in dem Mitarbeiter Fehler, Auffälligkeiten, Verbesserungswünsche und Fragen zu den Büro-Apps der Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, ResultKit, PlanKit, BerichtKit, LexiKit, LektorKit, GlasKit, BelegKit, SpesenKit, BüroKit, TeamKit) aufschreiben – und eine Auswertung für den Betreuer, die sich leicht mit einer KI weiterverarbeiten lässt.
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/rueckmeldung/ · aktuelle Version **1.5.0**
+**App öffnen:** https://kaspersebastian83-dot.github.io/rueckmeldung/ · aktuelle Version **1.5.1**
 (Der Reiter „Auswertung“ ist für alle sichtbar. Direkt dorthin: `…/rueckmeldung/#auswertung`.)
 
 Übersicht der Suite: [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme).
@@ -10,6 +10,14 @@ Formular, in dem Mitarbeiter Fehler, Auffälligkeiten, Verbesserungswünsche und
 ## Datenschutz in einem Satz
 
 Die App läuft vollständig im Browser. **Rückmeldungen und Bilder werden nicht hochgeladen** – GitHub liefert nur den Programmcode (Content Security Policy mit `connect-src 'self'`). Gespeichert wird in einem Ordner auf dem Büro-Laufwerk.
+
+## Neu in 1.5.1 (02.12.2026, Sweep)
+
+- „Weitere Rückmeldung schreiben“ belegt Programm, Version und Projekt wieder aus dem Link der App vor (vorher leer) und zeigt den Speicherort neu an.
+- Hat der Browser den Zugriff auf den Speicherort nicht bekommen, sagt die Bestätigung das (vorher: „noch kein Speicherort eingerichtet“).
+- „Antwort der KI übernehmen“ nimmt den ```json-Block, auch wenn die Übersicht davor [eckige Klammern] enthält; Lesefehler auf Deutsch, „Eintrag ohne ID“ statt „null“.
+- „In Zwischenablage“ bestätigt sichtbar neben dem Knopf (vorher stand die Meldung im zugeklappten Bereich „Antwort der KI übernehmen“).
+- Beispiel-Kürzel „Ben“ statt „SK“.
 
 ## Neu in 1.5.0 (20.11.2026, Audit Lauf 3, C15)
 

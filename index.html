@@ -113,7 +113,7 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
       <p class="hinweis">Tipp: Windows-Taste + Umschalt + S macht einen Ausschnitt, danach hier Strg+V. Bitte keine Bilder mit Namen von Personen.</p>
       <div class="bilder" id="bilder"></div></fieldset>
     <div class="zeile">
-      <fieldset><label class="l pflicht" for="f-kuerzel">Ihr Kürzel</label><input type="text" id="f-kuerzel" maxlength="8" placeholder="z. B. SK">
+      <fieldset><label class="l pflicht" for="f-kuerzel">Ihr Kürzel</label><input type="text" id="f-kuerzel" maxlength="8" placeholder="z. B. Ben">
         <div class="fehler" id="e-kuerzel" hidden></div></fieldset>
       <fieldset><label class="l" for="f-projekt">Projekt (falls zutreffend)</label><input type="text" id="f-projekt" maxlength="60" placeholder="z. B. 26.0123 Köln"></fieldset>
       <fieldset><label class="l" for="f-version">Version des Programms (falls bekannt)</label><input type="text" id="f-version" maxlength="20" placeholder="z. B. 4.30.5">
@@ -158,6 +158,7 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
       <button class="btn sek" id="k-kopie">In Zwischenablage</button>
       <button class="btn sek" id="k-csv">Als CSV (Excel)</button>
       <label class="hinweis"><input type="checkbox" id="k-alle"> auch erledigte/abgelehnte</label>
+      <span class="hinweis" id="k-kopie-info" role="status"></span>
     </div>
     <details style="margin-top:12px"><summary>Antwort der KI übernehmen</summary>
       <textarea id="k-antwort" class="mono" style="min-height:120px;margin-top:8px" placeholder='JSON-Block der KI hier einfügen, z. B. [{"id":"R-20261020-212700-SK","status":"in-arbeit","prioritaet":"hoch","gruppe":"Speichern","hinweis":"…"}]'></textarea>
@@ -170,7 +171,7 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
 <script>
 'use strict';
 /* ===== Konfiguration ===== */
-const APP_VERSION = '1.5.0', FORMAT = 'spektron-rueckmeldung', FORMAT_VERSION = 1;
+const APP_VERSION = '1.5.1', FORMAT = 'spektron-rueckmeldung', FORMAT_VERSION = 1;
 const APPS = [
   {k:'projektzentrale', t:'Projektzentrale', repo:'kaspersebastian83-dot/Projektzentrale', rolle:'Hub: Projekte, Projektdaten, Arbeitszettel einlesen, Anlagen (Word), Absprung in die Apps'},
   {k:'labelkit',  t:'① LabelKit',  repo:'kaspersebastian83-dot/labelkit',      rolle:'Proben erfassen, Etiketten, Laborübergabe, PN 98, Feldbögen'},
@@ -359,7 +360,7 @@ async function senden() {
   let id = `R-${stempel(jetzt)}-${slug(kuerzel)}`;
   try {
     const o = await ordnerAufloesen(true);
-    if (!o.dir) throw Object.assign(new Error('kein Ordner'), {keinOrdner: true});
+    if (!o.dir) throw Object.assign(new Error('kein Ordner'), {keinOrdner: o.fehlt !== 'recht', keinRecht: o.fehlt === 'recht', quelle: o.quelle});
     for (let n = 2; await existiert(o.dir, `${id}.json`); n++) id = `R-${stempel(jetzt)}-${slug(kuerzel)}-${n}`;
     const namen = [];
     for (let i = 0; i < bilder.length; i++) { const n = `${id}_bild${i + 1}.${bilder[i].ext}`; await schreibe(o.dir, n, bilder[i].blob); namen.push(n); }
@@ -371,6 +372,7 @@ async function senden() {
     herunterladen(`${id}.json`, new Blob([JSON.stringify(eintragBauen(id, namen), null, 2)], {type: 'application/json'}));
     bilder.forEach((b, i) => herunterladen(namen[i], b.blob));
     fertig(id, e.keinOrdner ? 'Es ist noch kein Speicherort eingerichtet. Die Rückmeldung wurde als Datei heruntergeladen – bitte die Datei(en) im Ordner „Downloads“ an den Betreuer geben.'
+      : e.keinRecht ? `Der Browser hat keinen Zugriff auf den Speicherort bekommen (${e.quelle}). Die Rückmeldung wurde stattdessen als Datei heruntergeladen – bitte die Datei(en) im Ordner „Downloads“ an den Betreuer geben. Beim nächsten Mal bei der Frage des Browsers „Zugriff erlauben“ klicken.`
       : 'Der Speicherort war nicht erreichbar (' + (e.message || e) + '). Die Rückmeldung wurde stattdessen als Datei heruntergeladen – bitte an den Betreuer geben.');
   }
   btn.disabled = false; $('#sende-info').textContent = '';
@@ -378,6 +380,7 @@ async function senden() {
 function fertig(id, text) {
   ls.del('rueckmeldung:entwurf');
   $('#form').reset(); $('#f-kuerzel').value = ls.get('rueckmeldung:kuerzel') || '';
+  vorbelegen(); speicherortAnzeigen();   // weitere Rückmeldung aus derselben App: Programm/Version/Projekt wie beim Öffnen
   bilder.splice(0).forEach(b => URL.revokeObjectURL(b.url)); bilderZeigen();
   $('#form').hidden = true; $('#fertig').hidden = false;
   $('#fertig-text').textContent = `Nummer: ${id}. ${text}`;
@@ -516,9 +519,13 @@ ${eintraege || '(keine)'}
 }
 function kiListe() { const alleDabei = $('#k-alle').checked; return alle.filter(e => alleDabei || OFFEN.includes(e.bearbeitung.status)); }
 function kiAntwortLesen(text) {
+  /* Die KI-Übersicht davor enthält oft [eckige Klammern] – darum zuerst den ```json-Block nehmen */
+  const block = /```(?:json)?\s*(\[[\s\S]*?\])\s*```/i.exec(text);
+  if (block) text = block[1];
   const a = text.indexOf('['), z = text.lastIndexOf(']');
   if (a < 0 || z < a) throw new Error('Kein JSON-Array gefunden.');
-  const arr = JSON.parse(text.slice(a, z + 1));
+  let arr; try { arr = JSON.parse(text.slice(a, z + 1)); }
+  catch (e) { throw new Error('Der JSON-Block lässt sich nicht lesen. Bitte nur den Block von „[“ bis „]“ einfügen.'); }
   if (!Array.isArray(arr)) throw new Error('Das ist kein Array.');
   return arr;
 }
@@ -538,7 +545,7 @@ function auswertungInit() {
   $('#a-laden').onclick = laden;
   $('#a-wahl').onclick = async () => { if (await ordnerWaehlen()) laden(); };
   $('#k-export').onclick = () => herunterladen(`Rueckmeldungen_KI_${stempel(new Date())}.md`, new Blob([kiMarkdown(kiListe())], {type: 'text/markdown;charset=utf-8'}));
-  $('#k-kopie').onclick = async () => { try { await navigator.clipboard.writeText(kiMarkdown(kiListe())); $('#k-info').textContent = 'In die Zwischenablage kopiert.'; } catch (e) { $('#k-info').textContent = 'Kopieren nicht möglich – bitte die Datei exportieren.'; } };
+  $('#k-kopie').onclick = async () => { try { await navigator.clipboard.writeText(kiMarkdown(kiListe())); $('#k-kopie-info').textContent = 'In die Zwischenablage kopiert.'; } catch (e) { $('#k-kopie-info').textContent = 'Kopieren nicht möglich – bitte die Datei exportieren.'; } };
   $('#k-csv').onclick = () => herunterladen(`Rueckmeldungen_${stempel(new Date())}.csv`, new Blob([csv(gefiltert())], {type: 'text/csv;charset=utf-8'}));
   $('#k-pruefen').onclick = () => {
     kiPlan = null; $('#k-uebernehmen').disabled = true;
@@ -546,7 +553,7 @@ function auswertungInit() {
       const arr = kiAntwortLesen($('#k-antwort').value), ok = [], bad = [];
       for (const r of arr) {
         const e = r && alle.find(x => x.id === r.id);
-        if (!e) { bad.push(`${r && r.id}: unbekannte ID`); continue; }
+        if (!e) { bad.push(r && r.id ? `${r.id}: unbekannte ID` : 'Eintrag ohne ID'); continue; }
         if (r.status && !STATI.some(s => s.k === r.status)) { bad.push(`${r.id}: ungültiger Status „${r.status}“`); continue; }
         if (r.prioritaet && !PRIOS.includes(r.prioritaet)) { bad.push(`${r.id}: ungültige Priorität „${r.prioritaet}“`); continue; }
         ok.push(r);
