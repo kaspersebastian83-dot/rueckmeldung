@@ -2,7 +2,7 @@
 
 Formular, in dem Mitarbeiter Fehler, Auffälligkeiten, Verbesserungswünsche und Fragen zu den Büro-Apps der Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, ResultKit, PlanKit, BerichtKit, LexiKit, LektorKit, GlasKit, BelegKit, SpesenKit, BüroKit, TeamKit) aufschreiben – und eine Auswertung für den Betreuer, die sich leicht mit einer KI weiterverarbeiten lässt.
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/rueckmeldung/ · aktuelle Version **1.5.1**
+**App öffnen:** https://kaspersebastian83-dot.github.io/rueckmeldung/ · aktuelle Version **1.5.2**
 (Der Reiter „Auswertung“ ist für alle sichtbar. Direkt dorthin: `…/rueckmeldung/#auswertung`.)
 
 Übersicht der Suite: [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme).
@@ -10,6 +10,11 @@ Formular, in dem Mitarbeiter Fehler, Auffälligkeiten, Verbesserungswünsche und
 ## Datenschutz in einem Satz
 
 Die App läuft vollständig im Browser. **Rückmeldungen und Bilder werden nicht hochgeladen** – GitHub liefert nur den Programmcode (Content Security Policy mit `connect-src 'self'`). Gespeichert wird in einem Ordner auf dem Büro-Laufwerk.
+
+## Neu in 1.5.2 (02.12.2026, nach dem Sweep)
+
+- Kürzel in Büro-Schreibweise: Nad, Ben, Ric, Ste, Dr. Ka, Luc werden unabhängig von Groß/klein, Punkt und Leerzeichen erkannt („BEN“, „dr ka“ → „Ben“, „Dr. Ka“); andere bleiben wie getippt. Ältere Dateien behalten „BEN“ – die Suche unterscheidet nicht nach Groß/klein. Ein gemerktes „BEN“ wird beim Öffnen zu „Ben“.
+- Bei „Hat gut geklappt“ heißt das Pflichtfeld „Was hat gut geklappt?“ (Platzhalter, Fehlermeldung und Auswertung passend).
 
 ## Neu in 1.5.1 (02.12.2026, Sweep)
 
@@ -30,7 +35,7 @@ Verlinkt aus der Projektzentrale („Weitere Apps“), dem Handbuch und SpesenKi
 1. Programm wählen, dann „Was ist es?“ (Fehler / Auffälligkeit / Verbesserungswunsch / Unklar / Hat gut geklappt).
 2. Ein Satz, worum es geht, und was passiert ist oder stört. Optional: was man tun wollte, was man erwartet hat, wie sehr es stört, wie oft, Projekt, Version.
 3. Optional ein Screenshot (Strg+V, hineinziehen oder Datei wählen; höchstens 3, werden auf 1800 px Breite verkleinert).
-4. Pflicht: Programm, Art, Titel, „Was ist passiert“, Kürzel. Der Entwurf bleibt erhalten, wenn der Tab geschlossen wird; das Kürzel wird gemerkt.
+4. Pflicht: Programm, Art, Titel, „Was ist passiert“ (bei Lob „Was hat gut geklappt?“), Kürzel. Der Entwurf bleibt erhalten, wenn der Tab geschlossen wird; das Kürzel wird gemerkt.
 
 Gespeichert wird ein Eintrag als `R-<JJJJMMTT>-<HHMMSS>-<Kürzel>.json` (plus `…_bild1.png`). Jeder Eintrag ist eine eigene Datei – so überschreibt niemand einen anderen. Ist kein Ordner erreichbar, wird der Eintrag als Datei heruntergeladen, damit nichts verloren geht.
 

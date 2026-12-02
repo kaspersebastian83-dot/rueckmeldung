@@ -27,11 +27,11 @@ let page;
   // 2. ohne Ordner: Anzeige + Download-Fallback, nichts geht verloren
   assert.match(await page.locator('#speicherort').textContent(), /Noch kein Speicherort/);
   await pick('app','labelkit'); await pick('art','fehler');
-  await page.fill('#f-titel', 'Speichern zeigt rote Meldung'); await page.fill('#f-was', 'Nach Klick auf Speichern kam "Fehler" <b>fett</b>'); await page.fill('#f-kuerzel', 'ab');
+  await page.fill('#f-titel', 'Speichern zeigt rote Meldung'); await page.fill('#f-was', 'Nach Klick auf Speichern kam "Fehler" <b>fett</b>'); await page.fill('#f-kuerzel', 'dr ka');
   await page.reload(); // Entwurf überlebt Neuladen
   assert.equal(await page.inputValue('#f-titel'), 'Speichern zeigt rote Meldung'); assert.equal(await page.locator('input[name=art]:checked').getAttribute('value'), 'fehler');
   await page.click('#b-senden'); await page.waitForSelector('#fertig:not([hidden])');
-  assert.equal(downloads.length, 1); assert.match(downloads[0].suggestedFilename(), /^R-\d{8}-\d{6}-AB\.json$/);
+  assert.equal(downloads.length, 1); assert.match(downloads[0].suggestedFilename(), /^R-\d{8}-\d{6}-Dr-Ka\.json$/); // Kürzel in Büro-Schreibweise (1.5.2)
   assert.match(await page.locator('#fertig-text').textContent(), /heruntergeladen/);
   // 3. Ordner einrichten (OPFS statt echtem Dialog), zweite Rückmeldung mit Bild
   await page.evaluate(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('rm-test', {create: true}); });
@@ -44,7 +44,7 @@ let page;
   const dateien = await page.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('rm-test'); const o = []; for await (const [n] of d.entries()) o.push(n); return o.sort(); });
   assert.equal(dateien.length, 2); assert.ok(dateien.some(n => n.endsWith('.json')) && dateien.some(n => n.endsWith('_bild1.png')), dateien.join());
   // eine dritte, abgelehnt-fähige Rückmeldung
-  await page.click('#b-neu'); await pick('app','spesenkit'); await pick('art','lob'); await page.fill('#f-titel', 'Monatsabschluss top'); await page.fill('#f-was', 'Ging schnell.'); await page.click('#b-senden'); await page.waitForSelector('#fertig:not([hidden])');
+  await page.click('#b-neu'); await pick('app','spesenkit'); assert.equal(await page.inputValue('#f-kuerzel'), 'Dr. Ka'); await pick('art','lob'); assert.equal(await page.locator('label[for=f-was]').textContent(), 'Was hat gut geklappt?'); await page.fill('#f-titel', 'Monatsabschluss top'); await page.fill('#f-was', 'Ging schnell.'); await page.click('#b-senden'); await page.waitForSelector('#fertig:not([hidden])');
   // 4. Auswertung
   await page.evaluate(() => { location.hash = 'auswertung'; }); await page.waitForSelector('#tab-aus:not([hidden])');
   await page.click('#tab-aus'); await page.click('#a-laden'); await page.waitForSelector('#a-tbody tr[data-id]');

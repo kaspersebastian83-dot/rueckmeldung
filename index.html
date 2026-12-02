@@ -171,7 +171,7 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
 <script>
 'use strict';
 /* ===== Konfiguration ===== */
-const APP_VERSION = '1.5.1', FORMAT = 'spektron-rueckmeldung', FORMAT_VERSION = 1;
+const APP_VERSION = '1.5.2', FORMAT = 'spektron-rueckmeldung', FORMAT_VERSION = 1;
 const APPS = [
   {k:'projektzentrale', t:'Projektzentrale', repo:'kaspersebastian83-dot/Projektzentrale', rolle:'Hub: Projekte, Projektdaten, Arbeitszettel einlesen, Anlagen (Word), Absprung in die Apps'},
   {k:'labelkit',  t:'① LabelKit',  repo:'kaspersebastian83-dot/labelkit',      rolle:'Proben erfassen, Etiketten, Laborübergabe, PN 98, Feldbögen'},
@@ -204,6 +204,16 @@ const HAEUF = [{k:'einmal', t:'Einmal'}, {k:'manchmal', t:'Manchmal'}, {k:'immer
 const STATI = [{k:'neu', t:'Neu'}, {k:'rueckfrage', t:'Rückfrage an Mitarbeiter'}, {k:'in-arbeit', t:'In Arbeit'}, {k:'erledigt', t:'Erledigt'}, {k:'abgelehnt', t:'Wird nicht umgesetzt'}];
 const OFFEN = ['neu', 'rueckfrage', 'in-arbeit'], PRIOS = ['hoch', 'mittel', 'niedrig'];
 const lab = (liste, k) => (liste.find(x => x.k === k) || {}).t || k || '–';
+/* Kürzel im Büro: Groß/klein, Punkt und Leerzeichen egal → amtliche Schreibweise; Unbekanntes bleibt wie getippt */
+const KUERZEL = ['Nad', 'Ben', 'Ric', 'Ste', 'Dr. Ka', 'Luc'];
+const kuerzelNorm = s => { const t = String(s || '').trim(), n = x => x.toLowerCase().replace(/[\s.]/g, ''); return KUERZEL.find(k => n(k) === n(t)) || t; };
+/* Pflichtfeld „Was ist passiert“ passend zur Art (bei Lob nicht „was stört“) */
+const WAS = {
+  normal: {l: 'Was ist passiert – oder was stört Sie?', p: 'So genau wie möglich. Bei Fehlern: Wortlaut der Meldung, wenn eine kam.', f: 'Bitte kurz beschreiben, was passiert ist oder was stört.', d: 'Was ist passiert / was stört?'},
+  lob: {l: 'Was hat gut geklappt?', p: 'z. B. „Die Etiketten waren in einer Minute gedruckt.“', f: 'Bitte kurz beschreiben, was gut geklappt hat.', d: 'Was hat gut geklappt?'}
+};
+const was = art => art === 'lob' ? WAS.lob : WAS.normal;
+function wasBeschriftung() { const w = was(gewaehlt('art')); $('label[for=f-was]').textContent = w.l; $('#f-was').placeholder = w.p; if (!$('#e-was').hidden) $('#e-was').textContent = w.f; }
 
 /* ===== Helfer ===== */
 const $ = s => document.querySelector(s);
@@ -270,12 +280,14 @@ function formInit() {
   $('#ver').textContent = 'Version ' + APP_VERSION;
   chips($('#c-app'), 'app', APPS, false); chips($('#c-art'), 'art', ARTEN, true);
   chips($('#c-dring'), 'dring', DRING, false); chips($('#c-haeuf'), 'haeuf', HAEUF, false);
-  $('#f-kuerzel').value = ls.get('rueckmeldung:kuerzel') || '';
+  $('#f-kuerzel').value = kuerzelNorm(ls.get('rueckmeldung:kuerzel'));   // auch alte Werte wie „BEN“
+  $('#c-art').addEventListener('change', wasBeschriftung);
   /* Entwurf ohne eigene Eingaben (z. B. aus 1.2.0) darf die Vorbelegung aus dem Link nicht überdecken */
   const ausLink = ['app', 'version', 'projekt'].some(k => new URLSearchParams(location.search).get(k));
   try { const e = JSON.parse(ls.get('rueckmeldung:entwurf') || 'null'); if (e && (hatEingabe(e) || !ausLink)) entwurfLaden(e); } catch (x) {}
   document.querySelectorAll('#form input, #form textarea').forEach(el => el.addEventListener('input', () => { clearTimeout(formInit.t); formInit.t = setTimeout(entwurfSpeichern, 400); }));
-  $('#f-kuerzel').addEventListener('input', () => ls.set('rueckmeldung:kuerzel', $('#f-kuerzel').value.trim().toUpperCase()));
+  $('#f-kuerzel').addEventListener('input', () => ls.set('rueckmeldung:kuerzel', kuerzelNorm($('#f-kuerzel').value)));
+  $('#f-kuerzel').addEventListener('change', () => { $('#f-kuerzel').value = kuerzelNorm($('#f-kuerzel').value); });
   window.addEventListener('pagehide', entwurfSpeichern);   // Tab schließen/neu laden verliert nichts
   document.addEventListener('visibilitychange', () => { if (document.hidden) entwurfSpeichern(); });
   $('#form').addEventListener('submit', e => { e.preventDefault(); senden(); });
@@ -306,6 +318,7 @@ function entwurfLaden(e) {
   for (const n of ['app', 'art', 'dring', 'haeuf']) { const r = document.querySelector(`input[name="${n}"][value="${e[n]}"]`); if (r) r.checked = true; }
   $('#f-titel').value = e.titel || ''; $('#f-tat').value = e.tat || ''; $('#f-was').value = e.was || ''; $('#f-soll').value = e.soll || '';
   $('#f-projekt').value = e.projekt || ''; $('#f-version').value = e.version || '';
+  wasBeschriftung();
 }
 /* Bilder auf höchstens 1800 px Breite verkleinern (Prüfsumme/Original ist hier nicht nötig) */
 async function bildAufbereiten(file) {
@@ -336,13 +349,13 @@ function pruefen() {
   if (fehler('e-app', gewaehlt('app') ? '' : 'Bitte ein Programm wählen.')) bad.push('#c-app input');
   if (fehler('e-art', gewaehlt('art') ? '' : 'Bitte wählen, was es ist.')) bad.push('#c-art input');
   if (fehler('e-titel', $('#f-titel').value.trim() ? '' : 'Bitte in einem Satz sagen, worum es geht.')) bad.push('#f-titel');
-  if (fehler('e-was', $('#f-was').value.trim() ? '' : 'Bitte kurz beschreiben, was passiert ist oder was stört.')) bad.push('#f-was');
+  if (fehler('e-was', $('#f-was').value.trim() ? '' : was(gewaehlt('art')).f)) bad.push('#f-was');
   if (fehler('e-kuerzel', $('#f-kuerzel').value.trim() ? '' : 'Bitte Ihr Kürzel eintragen, damit wir nachfragen können.')) bad.push('#f-kuerzel');
   if (bad.length) { const el = document.querySelector(bad[0]); el.focus(); el.scrollIntoView({block: 'center'}); }
   return !bad.length;
 }
 function eintragBauen(id, bildNamen) {
-  const kuerzel = $('#f-kuerzel').value.trim().toUpperCase();
+  const kuerzel = kuerzelNorm($('#f-kuerzel').value);
   return {
     format: FORMAT, version: FORMAT_VERSION, id, erstellt: isoLokal(new Date()), von: kuerzel,
     app: gewaehlt('app'), art: gewaehlt('art'), dringlichkeit: gewaehlt('dring'), haeufigkeit: gewaehlt('haeuf'),
@@ -355,8 +368,8 @@ function eintragBauen(id, bildNamen) {
 async function senden() {
   if (!pruefen()) return;
   const btn = $('#b-senden'); btn.disabled = true; $('#sende-info').textContent = 'Speichere …';
-  ls.set('rueckmeldung:kuerzel', $('#f-kuerzel').value.trim().toUpperCase());
-  const jetzt = new Date(), kuerzel = $('#f-kuerzel').value.trim().toUpperCase();
+  ls.set('rueckmeldung:kuerzel', kuerzelNorm($('#f-kuerzel').value));
+  const jetzt = new Date(), kuerzel = kuerzelNorm($('#f-kuerzel').value);
   let id = `R-${stempel(jetzt)}-${slug(kuerzel)}`;
   try {
     const o = await ordnerAufloesen(true);
@@ -379,8 +392,8 @@ async function senden() {
 }
 function fertig(id, text) {
   ls.del('rueckmeldung:entwurf');
-  $('#form').reset(); $('#f-kuerzel').value = ls.get('rueckmeldung:kuerzel') || '';
-  vorbelegen(); speicherortAnzeigen();   // weitere Rückmeldung aus derselben App: Programm/Version/Projekt wie beim Öffnen
+  $('#form').reset(); $('#f-kuerzel').value = kuerzelNorm(ls.get('rueckmeldung:kuerzel'));
+  vorbelegen(); speicherortAnzeigen(); wasBeschriftung();   // weitere Rückmeldung aus derselben App: Programm/Version/Projekt wie beim Öffnen
   bilder.splice(0).forEach(b => URL.revokeObjectURL(b.url)); bilderZeigen();
   $('#form').hidden = true; $('#fertig').hidden = false;
   $('#fertig-text').textContent = `Nummer: ${id}. ${text}`;
@@ -444,7 +457,7 @@ async function detail(id) {
   d.innerHTML = `<h2>${esc(e.titel)}</h2><p class="hinweis mono">${esc(e.id)} · ${esc(deDatum(e.erstellt))} · von ${esc(e.von)}</p>
     <div class="raster">${feld('Programm', lab(APPS, e.app) + (e.app_version ? ' (Version ' + e.app_version + ')' : ''))}${feld('Art', lab(ARTEN, e.art))}
     ${feld('Dringlichkeit', e.dringlichkeit ? lab(DRING, e.dringlichkeit) : '')}${feld('Häufigkeit', e.haeufigkeit ? lab(HAEUF, e.haeufigkeit) : '')}${feld('Projekt', e.projekt)}</div>
-    ${feld('Was wollte die Person tun?', e.was_getan)}${feld('Was ist passiert / was stört?', e.was_passiert)}${feld('Erwartet / Wunsch', e.erwartet_oder_wunsch)}
+    ${feld('Was wollte die Person tun?', e.was_getan)}${feld(was(e.art).d, e.was_passiert)}${feld('Erwartet / Wunsch', e.erwartet_oder_wunsch)}
     <div class="bilder" id="d-bilder"></div>
     ${b.ki_hinweis ? feld('Hinweis der KI', b.ki_hinweis) : ''}
     <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
