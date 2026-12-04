@@ -53,6 +53,8 @@ let browser, server, altRoot = '';
     const a = await r.getDirectoryHandle(A, { create: true });
     const u = await (await a.getDirectoryHandle('_Spektron-Uebung', { create: true })).getDirectoryHandle('Übung Nad', { create: true });
     await u.getDirectoryHandle('Unterordner', { create: true });
+    await (await a.getDirectoryHandle('_Spektron-Uebung')).getDirectoryHandle('U\u0308bung Ben', { create: true });   // Name in NFD (wie macOS/manche Laufwerke)
+    await (await a.getFileHandle('datei', { create: true }));
     await r.getDirectoryHandle('Eigener Ordner', { create: true });
   }, A);
   /** Griffe legen: archiv / archiv-echt in mosaik-suite, ordner in rueckmeldung (null = löschen) */
@@ -68,8 +70,11 @@ let browser, server, altRoot = '';
   const oeffnen = async (wo = '/rueckmeldung/', hash = '') => {
     await page.goto(url(wo + 'index.html?app=belegkit&version=1.18.1&projekt=26.9901' + hash)); await page.reload();   // immer neu laden (nur ein anderes Fragment lädt nicht neu)
     await page.locator('#speicherort.ok, #speicherort.warn').waitFor({ state: 'attached' });
-    await page.waitForTimeout(300);
+    if (wo === '/alt/') await page.waitForTimeout(300);   // 1.5.2 kennt keine Prüfung
+    else await page.waitForFunction(() => window.__uebungGeprueft >= 1);   // Prüfung fertig (statt fester Wartezeit)
   };
+  /** „Zurückkommen ins Fenster“ auslösen und warten, bis die Prüfung danach fertig ist */
+  const fokus = async () => { const n = await page.evaluate(() => window.__uebungGeprueft || 0); await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await page.waitForFunction(n => window.__uebungGeprueft > n, n); };
   const hinweise = () => page.evaluate(() => ['#uebung-form', '#uebung-aus'].map(s => { const e = document.querySelector(s); return e ? e.textContent : null; }));
   const idb = () => page.evaluate(() => window.__idb);
   const bild = () => page.evaluate(() => { const b = document.body.cloneNode(true); b.querySelectorAll('script').forEach(x => x.remove()); return b.innerHTML.replace(/1\.5\.[23]/g, 'X'); });
@@ -115,8 +120,8 @@ let browser, server, altRoot = '';
   await oeffnen('/rueckmeldung/', '#auswertung'); assert.equal(await page.locator('#uebung-aus').isVisible(), true);
   await page.click('#a-laden'); await page.locator('#a-tbody tr[data-id]').waitFor();
   assert.deepEqual(await hinweise(), [TEXT, TEXT]); assert.equal(await page.locator('.uebung').count(), 2, 'genau ein Hinweis je Reiter');
-  for (let i = 0; i < 3; i++) await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await page.waitForTimeout(300); assert.equal(await page.locator('.uebung').count(), 2, 'auch nach mehrfachem Zurückkommen nicht doppelt');
+  for (let i = 0; i < 3; i++) await fokus();
+  assert.equal(await page.locator('.uebung').count(), 2, 'auch nach mehrfachem Zurückkommen nicht doppelt');
   assert.deepEqual((await idb()).filter(e => e[0] !== 'kv' || ['archiv', 'archiv-echt', 'ordner'].includes(e[2])), [], 'keine Griffe geschrieben');
   assert.deepEqual(downloads.length, 0);
   ok('Übung: gelber Hinweis oben im Formular und in der Auswertung, Wortlaut; Rückmeldung landet wie bisher im Übungsordner, nicht im echten Archiv; nichts in die Browser-Datenbank geschrieben');
@@ -133,7 +138,17 @@ let browser, server, altRoot = '';
     await griffe(archiv, echt, ordner); await oeffnen();
     assert.deepEqual(await hinweise(), [null, null], beschreibung);
   }
-  ok('kein Hinweis: echtes Archiv mit „archiv-echt“, ohne „archiv-echt“, _Spektron-Uebung selbst, zu tief, fremdes „archiv-echt“, eigener Ordner');
+  // „archiv-echt“ ist eine Datei (kein Ordner) → kein Hinweis
+  await griffe(UEB, null); await page.evaluate(async A => { const f = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(A)).getFileHandle('datei');
+    await new Promise(ok => { const q = indexedDB.open('mosaik-suite', 1); q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(f, 'archiv-echt'); t.oncomplete = () => { q.result.close(); ok(); }; }; }); }, A);
+  await oeffnen(); assert.deepEqual(await hinweise(), [null, null], '„archiv-echt“ ist eine Datei');
+  // resolve() scheitert → kein Hinweis, kein Fehler
+  await griffe(UEB, []); await oeffnen(); assert.deepEqual(await hinweise(), [TEXT, TEXT]);
+  await page.evaluate(() => { FileSystemDirectoryHandle.prototype.resolve = async () => { throw new DOMException('kaputt', 'NotAllowedError'); }; });
+  await fokus(); assert.deepEqual(await hinweise(), [null, null], 'resolve() scheitert');
+  // Übungsordner mit Namen in NFD → erkannt
+  await griffe(['_Spektron-Uebung', 'U\u0308bung Ben'], []); await oeffnen(); assert.deepEqual(await hinweise(), [TEXT, TEXT], 'Name in NFD');
+  ok('kein Hinweis: echtes Archiv mit „archiv-echt“, ohne „archiv-echt“, _Spektron-Uebung selbst, zu tief, fremdes „archiv-echt“, eigener Ordner, „archiv-echt“ als Datei, resolve() scheitert; Übungsordner in NFD erkannt');
 
   /* ---------- von Hand gewählt / Übung woanders beendet ---------- */
   // a) „Speicherort wählen …“ in der Auswertung (eigener Ordner) → Hinweis weg; Speichern geht dorthin
@@ -142,6 +157,17 @@ let browser, server, altRoot = '';
   await page.click('#a-wahl'); await page.waitForFunction(() => /Eigener Ordner/.test(document.querySelector('#a-info').textContent));
   await page.waitForFunction(() => !document.querySelector('.uebung'));
   assert.deepEqual(await idb(), [['kv', 'put', 'ordner']], 'nur der eigene Ordner (wie bisher beim Wählen)');
+  // a2) Wettlauf (Review): Beim Schließen des Ordnerdialogs kommt das Fenster zurück („focus“) – diese Prüfung liest „ordner“ noch leer
+  //     und ist hier künstlich langsam (resolve + 400 ms). Sie darf den Hinweis nicht nach der neueren Prüfung (aus dem Laden) zurückbringen.
+  await griffe(UEB, []); await oeffnen('/rueckmeldung/', '#auswertung'); assert.deepEqual(await hinweise(), [TEXT, TEXT]);
+  await page.evaluate(async () => {
+    const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('Eigener Ordner'), res = FileSystemDirectoryHandle.prototype.resolve;
+    FileSystemDirectoryHandle.prototype.resolve = async function(...a){ await new Promise(r => setTimeout(r, 400)); return res.apply(this, a); };
+    window.showDirectoryPicker = async () => { window.dispatchEvent(new Event('focus')); return d; };
+  });
+  await page.click('#a-wahl'); await page.waitForFunction(() => /Eigener Ordner/.test(document.querySelector('#a-info').textContent));
+  await page.waitForTimeout(900);   // die langsame Prüfung ist jetzt sicher fertig
+  assert.deepEqual(await hinweise(), [null, null], 'langsame ältere Prüfung bringt den Hinweis nicht zurück');
   // b) „Ordner wählen …“ im Formular (ohne Speicherort) während der Übung ist nicht möglich – der Knopf kommt nur ohne Archiv; dort:
   await griffe(null, [], null); await oeffnen(); assert.deepEqual(await hinweise(), [null, null]);
   await page.evaluate(async A => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(A)).getDirectoryHandle('_Spektron-Uebung')).getDirectoryHandle('Übung Nad'); window.showDirectoryPicker = async () => d; }, A);
@@ -149,12 +175,11 @@ let browser, server, altRoot = '';
   assert.deepEqual(await hinweise(), [null, null], 'eigener Ordner (auch wenn er Übungsordner heißt): kein Hinweis – das ist ein bewusst gewählter Ort');
   // c) Übung in einem anderen Fenster beendet (archiv = echtes Archiv, archiv-echt gelöscht) → beim Zurückkommen ins Fenster weg, und umgekehrt
   await griffe(UEB, []); await oeffnen(); assert.deepEqual(await hinweise(), [TEXT, TEXT]);
-  await griffe([], null); await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await page.waitForFunction(() => !document.querySelector('.uebung'));
+  await griffe([], null); await fokus();
+  assert.equal(await page.locator('.uebung').count(), 0);
   const t2 = await schreiben('Nach Übung beenden geschrieben');
   assert.match(t2, /Archivordner › _Rückmeldungen/); assert.equal((await eintraege([])).length, 1, 'jetzt im echten Archiv');
-  await griffe(UEB, []); await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await page.locator('#uebung-form').waitFor({ state: 'attached' }); assert.deepEqual(await hinweise(), [TEXT, TEXT]);
+  await griffe(UEB, []); await fokus(); assert.deepEqual(await hinweise(), [TEXT, TEXT]);
   ok('eigener Ordner gewählt → Hinweis weg (nur „ordner“ geschrieben, wie bisher); Übung woanders beendet/begonnen → beim Zurückkommen ins Fenster richtig');
   assert.deepEqual(errors, []);
 

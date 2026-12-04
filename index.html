@@ -277,23 +277,29 @@ async function ordnerWaehlen() {
 const UEB_ORDNER = '_Spektron-Uebung';
 const UEB_TEXT = 'Du bist gerade in der Übung – diese Rückmeldung landet im Übungsordner und kommt nicht an. Bitte erst in der Projektzentrale „Übung beenden“, dann hier schreiben.';
 async function inUebung() {
+  const offen = [];   // Verbindungen nach dem Lesen schließen (wird bei jedem Zurückkommen ins Fenster geprüft)
   try {
-    if (await kvGet(await idb('rueckmeldung'), 'ordner')) return false;
-    const db = await idb('mosaik-suite'), a = await kvGet(db, 'archiv'), echt = a ? await kvGet(db, 'archiv-echt') : null;
+    const rm = await idb('rueckmeldung'); offen.push(rm);
+    if (await kvGet(rm, 'ordner')) return false;
+    const db = await idb('mosaik-suite'); offen.push(db);
+    const a = await kvGet(db, 'archiv'), echt = a ? await kvGet(db, 'archiv-echt') : null;
     const pfad = echt && echt.kind === 'directory' && echt.resolve ? await echt.resolve(a) : null;
     return Array.isArray(pfad) && pfad.length === 2 && String(pfad[0]).normalize('NFC') === UEB_ORDNER && /^Übung \S/.test(String(pfad[1]).normalize('NFC'));
   } catch (e) { return false; }
+  finally { offen.forEach(d => { try { d.close(); } catch (e) {} }); }
 }
 /* Gelber Hinweis oben im Formular und in der Auswertung; geprüft beim Öffnen, nach der Wahl eines Ordners, nach dem Abschicken,
    beim Laden der Auswertung und beim Zurückkommen ins Fenster (z. B. nach „Übung beenden“ in der Projektzentrale). */
+let uebLauf = 0;
 async function uebungZeigen() {
-  const an = await inUebung();
+  const n = ++uebLauf, an = await inUebung();
+  if (n !== uebLauf) return;   // eine neuere Prüfung läuft (z. B. Zurückkommen ins Fenster und Ordnerwahl zugleich) – nur die neueste zählt
   for (const [id, seite] of [['uebung-form', '#seite-form'], ['uebung-aus', '#seite-aus']]) {
     let el = document.getElementById(id);
     if (!an) { if (el) el.remove(); continue; }
-    if (!el) { el = document.createElement('div'); el.id = id; el.className = 'status uebung'; el.setAttribute('role', 'status'); $(seite).prepend(el); }
-    el.textContent = UEB_TEXT;
+    if (!el) { el = document.createElement('div'); el.id = id; el.className = 'status uebung'; el.setAttribute('role', 'status'); el.textContent = UEB_TEXT; $(seite).prepend(el); }
   }
+  window.__uebungGeprueft = (window.__uebungGeprueft || 0) + 1;   // nur für die Tests: eine Prüfung ist fertig
 }
 
 /* ===== Datei-Helfer ===== */
