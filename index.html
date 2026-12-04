@@ -22,8 +22,8 @@ header .ver{opacity:.75;font-size:12px}
 nav{display:flex;gap:4px;margin-left:auto}
 nav button{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;padding:6px 14px;border-radius:6px;cursor:pointer;font:inherit}
 nav button[aria-selected=true]{background:#fff;color:var(--accent-2);font-weight:600}
-main{max-width:860px;margin:0 auto;padding:16px}
-main.breit{max-width:1180px}
+main{max-width:820px;margin:0 auto;padding:16px}
+main.breit{max-width:1500px}
 .karte{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
 h2{font-size:16px;margin:0 0 4px}
 .hinweis{color:var(--muted);font-size:13px;margin:2px 0 8px}
@@ -73,6 +73,54 @@ tbody tr{cursor:pointer} tbody tr:hover,tbody tr.sel{background:var(--focus)}
 .feld pre{white-space:pre-wrap;word-break:break-word;margin:0 0 8px;font:inherit}
 details summary{cursor:pointer;font-weight:600}
 code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+/* 1.6.0: ruhigeres Formular */
+.link{background:none;border:0;padding:0;color:var(--accent-2);font:inherit;cursor:pointer;text-decoration:underline}
+#c-app{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#c-art{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+#c-app .chip span,#c-art .chip span{height:100%}
+.app-kurz{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--accent);background:var(--focus);border-radius:8px}
+details.mehr{border-top:1px solid var(--line);padding-top:12px;margin-bottom:16px}
+details.mehr summary small{font-weight:400;color:var(--muted)}
+details.mehr[open]>summary{margin-bottom:14px}
+#speicherort.ok{border:0;background:none;padding:0;color:var(--muted)}
+.sendeleiste{border-top:1px solid var(--line);padding-top:14px;align-items:flex-end;gap:14px}
+.sendeleiste label.l{margin-bottom:4px;font-size:13px}
+.sendeleiste #f-kuerzel{width:120px}
+/* 1.6.0: Auswertung – Liste links, Eintrag rechts, Bearbeitung daneben */
+.oben{padding:8px 12px}
+.oben button.btn{padding:6px 12px}
+.zweispaltig{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:14px;align-items:start}
+.liste{padding:12px}
+.filter{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.rollen{max-height:calc(100vh - 300px);min-height:220px;overflow:auto;border-top:1px solid var(--line)}
+.liste .hinweis{margin:8px 0 0}
+.z-kopf{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}
+.z-kopf b{font-weight:600}
+.z-meta{color:var(--muted);font-size:12.5px;margin-top:2px}
+tbody tr.sel{box-shadow:3px 0 0 var(--accent) inset}
+.tag.st-neu{border-color:var(--accent);color:var(--accent-2);font-weight:600}
+.tag.st-rueckfrage{border-color:var(--warn);color:var(--warn)}
+.tag.st-erledigt{border-color:var(--ok);color:var(--ok)}
+.tag.st-abgelehnt{color:var(--muted)}
+#a-detail{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+.leer{color:var(--muted);text-align:center;padding:48px 16px;margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.d-raster{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start;margin-top:14px}
+.bearb{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:12px}
+.bearb h3{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:0 0 8px}
+.bearb fieldset{margin:0}
+.bearb .chips{gap:6px}
+.bearb .chip span{padding:5px 10px;background:var(--panel)}
+.bearb .paar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bearb label.l{margin:10px 0 4px;font-size:13px}
+.bearb textarea{min-height:58px}
+#d-bilder{margin-bottom:8px}
+#d-bilder img{height:140px;cursor:zoom-in}
+#d-bilder img.gross{height:auto;max-width:100%;cursor:zoom-out}
+details.karte>summary{margin:0}
+details.karte[open]>summary{margin-bottom:10px}
+@media (max-width:1200px){.d-raster{grid-template-columns:1fr} .bearb{order:-1}}
+@media (max-width:900px){.zweispaltig{grid-template-columns:1fr} .rollen{max-height:none;min-height:0} #a-detail{position:static;max-height:none}}
 [hidden]{display:none!important}
 @media print{header nav,.leiste button{display:none}}
 </style>
@@ -88,44 +136,48 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
 <main id="main">
 <!-- ============ FORMULAR ============ -->
 <section id="seite-form" role="tabpanel" aria-labelledby="tab-form">
-  <div class="karte">
-    <h2>Etwas aufgefallen? Schreiben Sie es kurz auf.</h2>
-    <p class="hinweis">Fehler, Komisches, Wünsche oder „Das war unklar“ – alles hilft. Es geht um die Programme, nicht um Sie. Dauert etwa 2 Minuten.<br>
-      <b>Bitte keine Namen von Versicherungsnehmern oder andere Personendaten</b> eintragen – die Projektnummer genügt.</p>
-    <div id="speicherort" class="status" role="status"></div>
-  </div>
   <form id="form" class="karte" autocomplete="off" novalidate>
-    <fieldset><legend class="pflicht">Welches Programm?</legend><div class="chips" id="c-app"></div><div class="fehler" id="e-app" hidden></div></fieldset>
+    <h2>Etwas aufgefallen? Schreib es kurz auf.</h2>
+    <p class="hinweis" style="margin-bottom:16px">Fehler, Wünsche oder „Das war unklar“ – alles hilft. Es geht um die Programme, nicht um dich.
+      <b>Bitte keine Namen von Versicherungsnehmern oder andere Personendaten</b> – die Projektnummer genügt.</p>
+    <fieldset><legend class="pflicht">Welches Programm?</legend>
+      <div class="app-kurz" id="app-kurz" hidden><b id="app-kurz-name"></b><span class="hinweis" id="app-kurz-mehr" style="margin:0"></span><button type="button" class="link" id="app-aendern">anderes Programm</button></div>
+      <div class="chips" id="c-app"></div><div class="fehler" id="e-app" hidden></div></fieldset>
     <fieldset><legend class="pflicht">Was ist es?</legend><div class="chips gross" id="c-art"></div><div class="fehler" id="e-art" hidden></div></fieldset>
     <fieldset><label class="l pflicht" for="f-titel">Worum geht es? (ein Satz)</label>
       <input type="text" id="f-titel" maxlength="140" placeholder="z. B. „Beim Speichern in LabelKit kommt eine rote Meldung“">
       <div class="fehler" id="e-titel" hidden></div></fieldset>
-    <fieldset><label class="l" for="f-tat">Was wollten Sie gerade tun?</label>
-      <textarea id="f-tat" placeholder="z. B. „Ich habe Probe 5 erfasst und auf Speichern geklickt.“"></textarea></fieldset>
-    <fieldset><label class="l pflicht" for="f-was">Was ist passiert – oder was stört Sie?</label>
-      <textarea id="f-was" placeholder="So genau wie möglich. Bei Fehlern: Wortlaut der Meldung, wenn eine kam."></textarea>
+    <fieldset><label class="l pflicht" for="f-was">Was ist passiert – oder was stört dich?</label>
+      <textarea id="f-was" placeholder="So genau wie möglich: Was hast du gemacht, was ist dann passiert? Bei Fehlern den Wortlaut der Meldung."></textarea>
       <div class="fehler" id="e-was" hidden></div></fieldset>
-    <fieldset><label class="l" for="f-soll">Wie sollte es stattdessen sein? / Was wünschen Sie sich?</label>
-      <textarea id="f-soll"></textarea></fieldset>
-    <fieldset><legend>Wie sehr stört es?</legend><div class="chips" id="c-dring"></div></fieldset>
-    <fieldset><legend>Wie oft kommt es vor?</legend><div class="chips" id="c-haeuf"></div></fieldset>
     <fieldset><legend>Bild dazu (hilft sehr)</legend>
       <div class="ablage" id="ablage" tabindex="0">Screenshot hier mit <b>Strg+V</b> einfügen, hineinziehen oder
         <button type="button" class="btn sek" id="b-bild">Datei wählen</button>
         <input type="file" id="f-datei" accept="image/*" multiple hidden></div>
       <p class="hinweis">Tipp: Windows-Taste + Umschalt + S macht einen Ausschnitt, danach hier Strg+V. Bitte keine Bilder mit Namen von Personen.</p>
       <div class="bilder" id="bilder"></div></fieldset>
-    <div class="zeile">
-      <fieldset><label class="l pflicht" for="f-kuerzel">Ihr Kürzel</label><input type="text" id="f-kuerzel" maxlength="8" placeholder="z. B. Ben">
-        <div class="fehler" id="e-kuerzel" hidden></div></fieldset>
-      <fieldset><label class="l" for="f-projekt">Projekt (falls zutreffend)</label><input type="text" id="f-projekt" maxlength="60" placeholder="z. B. 26.0123 Köln"></fieldset>
-      <fieldset><label class="l" for="f-version">Version des Programms (falls bekannt)</label><input type="text" id="f-version" maxlength="20" placeholder="z. B. 4.30.5">
-        <p class="hinweis">Wird beim Öffnen aus einer App meist schon eingetragen. Sonst steht sie in der App oben (FotoKit: „⋯ Mehr“).</p></fieldset>
+    <fieldset><legend>Wie sehr stört es?</legend><div class="chips" id="c-dring"></div></fieldset>
+    <details class="mehr" id="mehr"><summary>Mehr dazu sagen <small>(freiwillig: was du tun wolltest, Wunsch, wie oft, Projekt, Version)</small></summary>
+      <fieldset><label class="l" for="f-tat">Was wolltest du gerade tun?</label>
+        <textarea id="f-tat" placeholder="z. B. „Ich habe Probe 5 erfasst und auf Speichern geklickt.“"></textarea></fieldset>
+      <fieldset><label class="l" for="f-soll">Wie sollte es stattdessen sein? / Was wünschst du dir?</label>
+        <textarea id="f-soll"></textarea></fieldset>
+      <fieldset><legend>Wie oft kommt es vor?</legend><div class="chips" id="c-haeuf"></div></fieldset>
+      <div class="zeile">
+        <fieldset style="margin-bottom:0"><label class="l" for="f-projekt">Projekt (falls zutreffend)</label><input type="text" id="f-projekt" maxlength="60" placeholder="z. B. 26.0123 Köln"></fieldset>
+        <fieldset style="margin-bottom:0"><label class="l" for="f-version">Version des Programms (falls bekannt)</label><input type="text" id="f-version" maxlength="20" placeholder="z. B. 4.30.5">
+          <p class="hinweis">Wird beim Öffnen aus einer App meist schon eingetragen.</p></fieldset>
+      </div>
+    </details>
+    <div class="leiste sendeleiste">
+      <div><label class="l pflicht" for="f-kuerzel">Dein Kürzel</label><input type="text" id="f-kuerzel" maxlength="8" placeholder="z. B. Ben"></div>
+      <button type="submit" class="btn" id="b-senden">Rückmeldung abschicken</button><span class="hinweis" id="sende-info"></span>
     </div>
-    <div class="leiste"><button type="submit" class="btn" id="b-senden">Rückmeldung abschicken</button><span class="hinweis" id="sende-info"></span></div>
+    <div class="fehler" id="e-kuerzel" hidden></div>
+    <div id="speicherort" class="status" role="status" style="margin:12px 0 0"></div>
   </form>
   <div id="fertig" class="karte fertig" hidden>
-    <div class="gross">✅</div><h2>Danke! Ihre Rückmeldung ist gespeichert.</h2>
+    <div class="gross">✅</div><h2>Danke! Deine Rückmeldung ist gespeichert.</h2>
     <p id="fertig-text" class="hinweis"></p>
     <div class="leiste" style="justify-content:center"><button class="btn" id="b-neu">Weitere Rückmeldung schreiben</button></div>
   </div>
@@ -133,27 +185,29 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
 
 <!-- ============ AUSWERTUNG ============ -->
 <section id="seite-aus" role="tabpanel" aria-labelledby="tab-aus" hidden>
-  <div class="karte">
+  <div class="karte oben">
     <div class="leiste">
       <button class="btn" id="a-laden">Rückmeldungen laden</button>
       <button class="btn sek" id="a-wahl">Speicherort wählen …</button>
-      <span class="hinweis" id="a-info"></span>
+      <span class="hinweis" id="a-info" style="margin:0"></span>
     </div>
-    <div id="a-status" class="status" hidden></div>
+    <div id="a-status" class="status" style="margin:10px 0 0" hidden></div>
   </div>
-  <div class="karte" id="a-liste-karte" hidden>
-    <div class="zeile" style="margin-bottom:10px">
-      <div><label class="l" for="x-status">Status</label><select id="x-status"></select></div>
-      <div><label class="l" for="x-app">Programm</label><select id="x-app"></select></div>
-      <div><label class="l" for="x-art">Art</label><select id="x-art"></select></div>
-      <div><label class="l" for="x-text">Suche</label><input type="text" id="x-text" placeholder="Stichwort"></div>
+  <div class="zweispaltig" id="a-liste-karte" hidden>
+    <div class="karte liste">
+      <div class="filter">
+        <select id="x-status" aria-label="Status"></select>
+        <input type="text" id="x-text" placeholder="Suchen …" aria-label="Suche">
+        <select id="x-app" aria-label="Programm"></select>
+        <select id="x-art" aria-label="Art"></select>
+      </div>
+      <div class="rollen"><table><tbody id="a-tbody"></tbody></table></div>
+      <p class="hinweis" id="a-zaehler"></p>
     </div>
-    <div style="overflow-x:auto"><table><thead><tr><th>Datum</th><th>Von</th><th>Programm</th><th>Art</th><th>Titel</th><th>Dringlich</th><th>Status</th></tr></thead><tbody id="a-tbody"></tbody></table></div>
-    <p class="hinweis" id="a-zaehler"></p>
+    <div class="karte" id="a-detail"><p class="leer">Links eine Rückmeldung anklicken – hier steht dann, was gemeldet wurde, und daneben Status und Notiz.</p></div>
   </div>
-  <div class="karte" id="a-detail" hidden></div>
-  <div class="karte" id="a-ki" hidden>
-    <h2>Zusammenarbeit mit einer KI</h2>
+  <details class="karte" id="a-ki" hidden>
+    <summary>Export und Auswertung mit einer KI</summary>
     <p class="hinweis">1. „Für KI exportieren“ erzeugt eine Textdatei mit Hintergrund zur Suite, Aufgabe und allen Einträgen – in die KI geben.
       2. Die KI antwortet mit einem JSON-Block. 3. Diesen unten einfügen und übernehmen: Status, Priorität und Hinweise landen an den Einträgen.</p>
     <div class="leiste">
@@ -163,18 +217,18 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
       <label class="hinweis"><input type="checkbox" id="k-alle"> auch erledigte/abgelehnte</label>
       <span class="hinweis" id="k-kopie-info" role="status"></span>
     </div>
-    <details style="margin-top:12px"><summary>Antwort der KI übernehmen</summary>
+    <details style="margin-top:12px" id="k-antwort-box"><summary>Antwort der KI übernehmen</summary>
       <textarea id="k-antwort" class="mono" style="min-height:120px;margin-top:8px" placeholder='JSON-Block der KI hier einfügen, z. B. [{"id":"R-20261020-212700-SK","status":"in-arbeit","prioritaet":"hoch","gruppe":"Speichern","hinweis":"…"}]'></textarea>
       <div class="leiste" style="margin-top:8px"><button class="btn sek" id="k-pruefen">Prüfen</button><button class="btn" id="k-uebernehmen" disabled>Übernehmen</button><span class="hinweis" id="k-info"></span></div>
     </details>
-  </div>
+  </details>
 </section>
 </main>
 
 <script>
 'use strict';
 /* ===== Konfiguration ===== */
-const APP_VERSION = '1.5.3', FORMAT = 'spektron-rueckmeldung', FORMAT_VERSION = 1;
+const APP_VERSION = '1.6.0', FORMAT = 'spektron-rueckmeldung', FORMAT_VERSION = 1;
 const APPS = [
   {k:'projektzentrale', t:'Projektzentrale', repo:'kaspersebastian83-dot/Projektzentrale', rolle:'Hub: Projekte, Projektdaten, Arbeitszettel einlesen, Anlagen (Word), Absprung in die Apps'},
   {k:'labelkit',  t:'① LabelKit',  repo:'kaspersebastian83-dot/labelkit',      rolle:'Proben erfassen, Etiketten, Laborübergabe, PN 98, Feldbögen'},
@@ -212,7 +266,7 @@ const KUERZEL = ['Nad', 'Ben', 'Ric', 'Ste', 'Dr. Ka', 'Luc'];
 const kuerzelNorm = s => { const t = String(s || '').trim(), n = x => x.toLowerCase().replace(/[\s.]/g, ''); return KUERZEL.find(k => n(k) === n(t)) || t; };
 /* Pflichtfeld „Was ist passiert“ passend zur Art (bei Lob nicht „was stört“) */
 const WAS = {
-  normal: {l: 'Was ist passiert – oder was stört Sie?', p: 'So genau wie möglich. Bei Fehlern: Wortlaut der Meldung, wenn eine kam.', f: 'Bitte kurz beschreiben, was passiert ist oder was stört.', d: 'Was ist passiert / was stört?'},
+  normal: {l: 'Was ist passiert – oder was stört dich?', p: 'So genau wie möglich: Was hast du gemacht, was ist dann passiert? Bei Fehlern den Wortlaut der Meldung.', f: 'Bitte kurz beschreiben, was passiert ist oder was stört.', d: 'Was ist passiert / was stört?'},
   lob: {l: 'Was hat gut geklappt?', p: 'z. B. „Die Etiketten waren in einer Minute gedruckt.“', f: 'Bitte kurz beschreiben, was gut geklappt hat.', d: 'Was hat gut geklappt?'}
 };
 const was = art => art === 'lob' ? WAS.lob : WAS.normal;
@@ -318,6 +372,10 @@ function formInit() {
   chips($('#c-dring'), 'dring', DRING, false); chips($('#c-haeuf'), 'haeuf', HAEUF, false);
   $('#f-kuerzel').value = kuerzelNorm(ls.get('rueckmeldung:kuerzel'));   // auch alte Werte wie „BEN“
   $('#c-art').addEventListener('change', wasBeschriftung);
+  /* 1.6.0: Ist das Programm gewählt (meist schon aus dem Link der App), steht statt der 18 Knöpfe nur eine Zeile */
+  $('#c-app').addEventListener('click', ev => { if (ev.target.matches('input') && ev.detail > 0) appKurz(); });   /* nur Mausklick – mit den Pfeiltasten bleibt die Liste offen */
+  $('#app-aendern').onclick = () => { appKurz(true); const r = document.querySelector('input[name="app"]:checked') || $('#c-app input'); r.focus(); };
+  for (const id of ['#f-version', '#f-projekt']) $(id).addEventListener('input', () => appKurz($('#app-kurz').hidden));
   /* Entwurf ohne eigene Eingaben (z. B. aus 1.2.0) darf die Vorbelegung aus dem Link nicht überdecken */
   const ausLink = ['app', 'version', 'projekt'].some(k => new URLSearchParams(location.search).get(k));
   try { const e = JSON.parse(ls.get('rueckmeldung:entwurf') || 'null'); if (e && (hatEingabe(e) || !ausLink)) entwurfLaden(e); } catch (x) {}
@@ -327,7 +385,7 @@ function formInit() {
   window.addEventListener('pagehide', entwurfSpeichern);   // Tab schließen/neu laden verliert nichts
   document.addEventListener('visibilitychange', () => { if (document.hidden) entwurfSpeichern(); });
   $('#form').addEventListener('submit', e => { e.preventDefault(); senden(); });
-  $('#b-neu').onclick = () => { $('#fertig').hidden = true; $('#form').hidden = false; $('#f-titel').focus(); window.scrollTo(0, 0); };
+  $('#b-neu').onclick = () => { $('#fertig').hidden = true; $('#form').hidden = false; appKurz(); $('#f-titel').focus(); window.scrollTo(0, 0); };
   $('#b-bild').onclick = () => $('#f-datei').click();
   $('#f-datei').onchange = e => { bilderHinzu([...e.target.files]); e.target.value = ''; };
   const ab = $('#ablage');
@@ -343,6 +401,13 @@ function formInit() {
     if (f.length) { e.preventDefault(); bilderHinzu(f); }
   });
 }
+function appKurz(offen) {
+  const k = gewaehlt('app'), kurz = !!k && offen !== true;
+  $('#app-kurz').hidden = !kurz; $('#c-app').hidden = kurz;
+  if (!kurz) return;
+  $('#app-kurz-name').textContent = lab(APPS, k);
+  $('#app-kurz-mehr').textContent = [$('#f-version').value.trim() && 'Version ' + $('#f-version').value.trim(), $('#f-projekt').value.trim() && 'Projekt ' + $('#f-projekt').value.trim()].filter(Boolean).join(' · ');
+}
 /* Nur echte Eingaben machen einen Entwurf; Programm/Version/Projekt allein kommen meist aus dem Link der App. */
 const hatEingabe = e => !!e && ['art', 'dring', 'haeuf', 'titel', 'tat', 'was', 'soll'].some(k => String(e[k] || '').trim());
 function entwurfSpeichern() {
@@ -354,6 +419,7 @@ function entwurfLaden(e) {
   for (const n of ['app', 'art', 'dring', 'haeuf']) { const r = document.querySelector(`input[name="${n}"][value="${e[n]}"]`); if (r) r.checked = true; }
   $('#f-titel').value = e.titel || ''; $('#f-tat').value = e.tat || ''; $('#f-was').value = e.was || ''; $('#f-soll').value = e.soll || '';
   $('#f-projekt').value = e.projekt || ''; $('#f-version').value = e.version || '';
+  if (String(e.tat || '').trim() || String(e.soll || '').trim() || e.haeuf) $('#mehr').open = true;   // Freiwilliges aus dem Entwurf nicht verstecken
   wasBeschriftung();
 }
 /* Bilder auf höchstens 1800 px Breite verkleinern (Prüfsumme/Original ist hier nicht nötig) */
@@ -386,7 +452,7 @@ function pruefen() {
   if (fehler('e-art', gewaehlt('art') ? '' : 'Bitte wählen, was es ist.')) bad.push('#c-art input');
   if (fehler('e-titel', $('#f-titel').value.trim() ? '' : 'Bitte in einem Satz sagen, worum es geht.')) bad.push('#f-titel');
   if (fehler('e-was', $('#f-was').value.trim() ? '' : was(gewaehlt('art')).f)) bad.push('#f-was');
-  if (fehler('e-kuerzel', $('#f-kuerzel').value.trim() ? '' : 'Bitte Ihr Kürzel eintragen, damit wir nachfragen können.')) bad.push('#f-kuerzel');
+  if (fehler('e-kuerzel', $('#f-kuerzel').value.trim() ? '' : 'Bitte dein Kürzel eintragen, damit wir nachfragen können.')) bad.push('#f-kuerzel');
   if (bad.length) { const el = document.querySelector(bad[0]); el.focus(); el.scrollIntoView({block: 'center'}); }
   return !bad.length;
 }
@@ -428,7 +494,7 @@ async function senden() {
 }
 function fertig(id, text) {
   ls.del('rueckmeldung:entwurf');
-  $('#form').reset(); $('#f-kuerzel').value = kuerzelNorm(ls.get('rueckmeldung:kuerzel'));
+  $('#form').reset(); $('#mehr').open = false; $('#f-kuerzel').value = kuerzelNorm(ls.get('rueckmeldung:kuerzel'));
   vorbelegen(); speicherortAnzeigen(); wasBeschriftung();   // weitere Rückmeldung aus derselben App: Programm/Version/Projekt wie beim Öffnen
   bilder.splice(0).forEach(b => URL.revokeObjectURL(b.url)); bilderZeigen();
   $('#form').hidden = true; $('#fertig').hidden = false;
@@ -439,14 +505,14 @@ async function speicherortAnzeigen() {
   uebungZeigen();   // 1.5.3 (G5)
   const el = $('#speicherort'), o = await ordnerAufloesen(false);
   el.className = 'status';
-  if (o.dir) { el.classList.add('ok'); el.innerHTML = `✓ Ihre Rückmeldung wird gespeichert in: <b>${esc(o.quelle)}</b>`; }
-  else if (o.fehlt === 'recht') { el.classList.add('warn'); el.innerHTML = `Zum Speichern braucht der Browser kurz Ihre Erlaubnis (${esc(o.quelle)}). Das passiert beim Abschicken automatisch – bitte dann „Zugriff erlauben“ klicken.`; }
+  if (o.dir) { el.classList.add('ok'); el.innerHTML = `✓ Wird gespeichert in: <b>${esc(o.quelle)}</b>`; }
+  else if (o.fehlt === 'recht') { el.classList.add('warn'); el.innerHTML = `Zum Speichern braucht der Browser kurz deine Erlaubnis (${esc(o.quelle)}). Das passiert beim Abschicken automatisch – bitte dann „Zugriff erlauben“ klicken.`; }
   else { el.classList.add('warn'); el.innerHTML = 'Noch kein Speicherort eingerichtet – die Rückmeldung wird beim Abschicken <b>als Datei heruntergeladen</b>. <button type="button" class="btn sek" id="s-wahl">Ordner wählen …</button>';
     const b = $('#s-wahl'); if (b) b.onclick = async () => { if (await ordnerWaehlen()) speicherortAnzeigen(); }; }
 }
 
 /* ===== Auswertung ===== */
-let alle = [], gewaehlteId = null, kiPlan = null;
+let alle = [], gewaehlteId = null, kiPlan = null, ladeLauf = 0, geladen = false;
 async function ordnerFuerAuswertung() {
   const o = await ordnerAufloesen(true);
   if (o.dir) return o;
@@ -455,8 +521,10 @@ async function ordnerFuerAuswertung() {
 }
 function aStatus(text, art) { const el = $('#a-status'); el.hidden = !text; el.className = 'status ' + (art || ''); el.textContent = text || ''; }
 async function laden() {
+  const lauf = ++ladeLauf;   // 1.6.0: die Auswertung lädt beim Öffnen von selbst – nur der neueste Lauf zählt
   aStatus('Lade …'); uebungZeigen();   // 1.5.3 (G5)
   const o = await ordnerFuerAuswertung();
+  if (lauf !== ladeLauf) return;
   if (!o.dir) { aStatus('Kein Zugriff auf den Speicherort. Bitte „Speicherort wählen …“ klicken.', 'warn'); return; }
   const liste = [], kaputt = [];
   for await (const [name, h] of o.dir.entries()) {
@@ -464,7 +532,9 @@ async function laden() {
     try { const e = JSON.parse(await (await h.getFile()).text()); if (e && e.format === FORMAT) { e._datei = name; e.bearbeitung = Object.assign({status: 'neu', prioritaet: '', gruppe: '', notiz: '', ki_hinweis: '', geaendert: ''}, e.bearbeitung || {}); liste.push(e); } }
     catch (x) { kaputt.push(name); }
   }
+  if (lauf !== ladeLauf) return;
   liste.sort((a, b) => String(b.erstellt).localeCompare(String(a.erstellt)));
+  geladen = true; $('#a-laden').textContent = 'Neu laden'; $('#a-laden').classList.add('sek');
   alle = liste; o.dirHandle = o.dir; window.__dir = o.dir;
   $('#a-info').textContent = `Quelle: ${o.quelle}`;
   aStatus(kaputt.length ? `${kaputt.length} Datei(en) konnten nicht gelesen werden: ${kaputt.slice(0, 5).join(', ')}` : '', kaputt.length ? 'warn' : '');
@@ -478,10 +548,10 @@ function gefiltert() {
 }
 function tabelle() {
   const f = gefiltert();
-  $('#a-tbody').innerHTML = f.map(e => `<tr data-id="${esc(e.id)}" class="${e.id === gewaehlteId ? 'sel' : ''}" tabindex="0">
-    <td>${esc(deDatum(e.erstellt))}</td><td>${esc(e.von)}</td><td>${esc(lab(APPS, e.app))}</td><td>${esc(lab(ARTEN, e.art))}</td>
-    <td>${esc(e.titel)}</td><td><span class="tag ${esc(e.dringlichkeit)}">${esc(e.dringlichkeit ? lab(DRING, e.dringlichkeit) : '–')}</span></td>
-    <td><span class="tag">${esc(lab(STATI, e.bearbeitung.status))}</span></td></tr>`).join('') || '<tr><td colspan="7" class="hinweis">Keine Einträge für diese Auswahl.</td></tr>';
+  $('#a-tbody').innerHTML = f.map(e => `<tr data-id="${esc(e.id)}" class="${e.id === gewaehlteId ? 'sel' : ''}" tabindex="0"><td>
+    <div class="z-kopf"><b>${esc(e.titel)}</b><span class="tag st-${esc(e.bearbeitung.status)}">${esc(lab(STATI, e.bearbeitung.status))}</span></div>
+    <div class="z-meta">${esc([lab(APPS, e.app), lab(ARTEN, e.art), e.von, deDatum(e.erstellt).slice(0, 10)].join(' · '))}${e.dringlichkeit === 'blockiert' ? ' <span class="tag blockiert">kommt nicht weiter</span>' : ''}</div>
+    </td></tr>`).join('') || '<tr><td class="hinweis">Keine Einträge für diese Auswahl.</td></tr>';
   $('#a-zaehler').textContent = `${f.length} von ${alle.length} Einträgen · ${alle.filter(e => OFFEN.includes(e.bearbeitung.status)).length} offen`;
   $('#a-tbody').querySelectorAll('tr[data-id]').forEach(tr => { tr.onclick = () => detail(tr.dataset.id); tr.onkeydown = ev => { if (ev.key === 'Enter') detail(tr.dataset.id); }; });
 }
@@ -491,27 +561,30 @@ async function detail(id) {
   const e = alle.find(x => x.id === id); if (!e) return;
   const d = $('#a-detail'); d.hidden = false;
   const b = e.bearbeitung;
+  const marken = [[lab(APPS, e.app) + (e.app_version ? ' ' + e.app_version : ''), ''], [lab(ARTEN, e.art), ''], [e.dringlichkeit ? lab(DRING, e.dringlichkeit) : '', e.dringlichkeit], [e.haeufigkeit ? 'Kommt vor: ' + lab(HAEUF, e.haeufigkeit) : '', ''], [e.projekt ? 'Projekt ' + e.projekt : '', '']];
   d.innerHTML = `<h2>${esc(e.titel)}</h2><p class="hinweis mono">${esc(e.id)} · ${esc(deDatum(e.erstellt))} · von ${esc(e.von)}</p>
-    <div class="raster">${feld('Programm', lab(APPS, e.app) + (e.app_version ? ' (Version ' + e.app_version + ')' : ''))}${feld('Art', lab(ARTEN, e.art))}
-    ${feld('Dringlichkeit', e.dringlichkeit ? lab(DRING, e.dringlichkeit) : '')}${feld('Häufigkeit', e.haeufigkeit ? lab(HAEUF, e.haeufigkeit) : '')}${feld('Projekt', e.projekt)}</div>
-    ${feld('Was wollte die Person tun?', e.was_getan)}${feld(was(e.art).d, e.was_passiert)}${feld('Erwartet / Wunsch', e.erwartet_oder_wunsch)}
-    <div class="bilder" id="d-bilder"></div>
-    ${b.ki_hinweis ? feld('Hinweis der KI', b.ki_hinweis) : ''}
-    <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
-    <div class="zeile">
-      <div><label class="l" for="d-status">Status</label><select id="d-status">${STATI.map(s => `<option value="${s.k}"${s.k === b.status ? ' selected' : ''}>${esc(s.t)}</option>`).join('')}</select></div>
-      <div><label class="l" for="d-prio">Priorität</label><select id="d-prio"><option value="">–</option>${PRIOS.map(p => `<option${p === b.prioritaet ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
-      <div><label class="l" for="d-gruppe">Gruppe / Thema</label><input type="text" id="d-gruppe" value="${esc(b.gruppe)}"></div>
-    </div>
-    <label class="l" for="d-notiz" style="margin-top:10px">Notiz (intern; bei „Rückfrage“ die Frage an die Person)</label><textarea id="d-notiz">${esc(b.notiz)}</textarea>
-    <div class="leiste" style="margin-top:10px"><button class="btn" id="d-speichern">Speichern</button><span class="hinweis" id="d-info"></span></div>`;
+    <div class="tags">${marken.filter(m => m[0]).map(m => `<span class="tag ${esc(m[1])}">${esc(m[0])}</span>`).join('')}</div>
+    <div class="d-raster">
+      <div>${feld('Was wollte die Person tun?', e.was_getan)}${feld(was(e.art).d, e.was_passiert)}${feld('Erwartet / Wunsch', e.erwartet_oder_wunsch)}
+        <div class="bilder" id="d-bilder"></div>
+        ${b.ki_hinweis ? feld('Hinweis der KI', b.ki_hinweis) : ''}</div>
+      <div class="bearb">
+        <h3>Bearbeitung</h3>
+        <fieldset><legend class="l" style="font-size:13px">Status</legend><div class="chips" id="d-status">${STATI.map(s => `<label class="chip"><input type="radio" name="d-status" value="${s.k}"${s.k === b.status ? ' checked' : ''}><span>${esc(s.t)}</span></label>`).join('')}</div></fieldset>
+        <label class="l" for="d-notiz">Notiz</label><textarea id="d-notiz" placeholder="Intern – bei „Rückfrage“ die Frage an die Person">${esc(b.notiz)}</textarea>
+        <div class="paar"><div><label class="l" for="d-prio">Priorität</label><select id="d-prio"><option value="">–</option>${PRIOS.map(p => `<option${p === b.prioritaet ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
+          <div><label class="l" for="d-gruppe">Gruppe / Thema</label><input type="text" id="d-gruppe" value="${esc(b.gruppe)}"></div></div>
+        <div class="leiste" style="margin-top:12px"><button class="btn" id="d-speichern">Speichern</button><span class="hinweis" id="d-info" role="status" style="margin:0"></span></div>
+      </div>
+    </div>`;
+  if (matchMedia('(max-width:900px)').matches) d.scrollIntoView({block: 'start'}); else d.scrollTop = 0;
   $('#d-speichern').onclick = async () => {
-    try { await aendern(e._datei, ex => Object.assign(ex.bearbeitung, {status: $('#d-status').value, prioritaet: $('#d-prio').value, gruppe: $('#d-gruppe').value.trim(), notiz: $('#d-notiz').value.trim()}));
+    try { await aendern(e._datei, ex => Object.assign(ex.bearbeitung, {status: gewaehlt('d-status') || ex.bearbeitung.status, prioritaet: $('#d-prio').value, gruppe: $('#d-gruppe').value.trim(), notiz: $('#d-notiz').value.trim()}));
       $('#d-info').textContent = 'Gespeichert.'; await laden(); gewaehlteId = id; tabelle(); }
     catch (x) { $('#d-info').textContent = 'Fehler beim Speichern: ' + x.message; }
   };
   const host = $('#d-bilder');
-  for (const n of e.bilder || []) { try { const f = await (await window.__dir.getFileHandle(n)).getFile(); const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = n; im.title = n; im.style.height = '140px'; host.appendChild(im); } catch (x) {} }
+  for (const n of e.bilder || []) { try { const f = await (await window.__dir.getFileHandle(n)).getFile(); const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = n; im.title = n; im.onclick = () => im.classList.toggle('gross'); host.appendChild(im); } catch (x) {} }
 }
 /* Frisch lesen → nur „bearbeitung“ ändern → schreiben (Angaben der Mitarbeiter bleiben unberührt) */
 async function aendern(datei, fn) {
@@ -588,8 +661,8 @@ function csv(liste) {
 }
 function auswertungInit() {
   const fuell = (id, erste, liste) => { $(id).innerHTML = `<option value="">${erste}</option>` + liste.map(x => `<option value="${x.k}">${esc(x.t)}</option>`).join(''); };
-  $('#x-status').innerHTML = '<option value="offen">Offen (neu, Rückfrage, in Arbeit)</option><option value="">Alle</option>' + STATI.map(s => `<option value="${s.k}">${esc(s.t)}</option>`).join('');
-  fuell('#x-app', 'Alle', APPS); fuell('#x-art', 'Alle', ARTEN);
+  $('#x-status').innerHTML = '<option value="offen">Offen</option><option value="">Alle Status</option>' + STATI.map(s => `<option value="${s.k}">${esc(s.t)}</option>`).join('');
+  fuell('#x-app', 'Alle Programme', APPS); fuell('#x-art', 'Alle Arten', ARTEN);
   for (const id of ['#x-status', '#x-app', '#x-art']) $(id).onchange = tabelle;
   $('#x-text').oninput = tabelle;
   $('#a-laden').onclick = laden;
@@ -631,6 +704,8 @@ function reiter(welcher) {
   const aus = welcher === 'aus';
   $('#seite-form').hidden = aus; $('#seite-aus').hidden = !aus; $('#main').classList.toggle('breit', aus);
   $('#tab-form').setAttribute('aria-selected', String(!aus)); $('#tab-aus').setAttribute('aria-selected', String(aus));
+  /* 1.6.0: Auswertung lädt von selbst, wenn der Browser den Speicherort schon lesen darf (sonst bleibt der Knopf) */
+  if (aus && !geladen && !ladeLauf) ordnerAufloesen(false).then(o => { if (o.dir && !geladen && !ladeLauf && !$('#seite-aus').hidden) laden(); });
 }
 $('#tab-form').onclick = () => reiter('form'); $('#tab-aus').onclick = () => reiter('aus');
 /* Aus einer App geöffnet (…/rueckmeldung/?app=fotokit&version=1.17.1&projekt=26.0123): Programm, Version und Projekt
@@ -647,7 +722,7 @@ function auswertungSichtbar() {
 }
 window.addEventListener('hashchange', auswertungSichtbar);
 window.addEventListener('focus', () => { uebungZeigen(); });   // 1.5.3 (G5): Übung inzwischen beendet oder begonnen?
-formInit(); vorbelegen(); auswertungInit(); speicherortAnzeigen(); auswertungSichtbar();
+formInit(); vorbelegen(); appKurz(); auswertungInit(); speicherortAnzeigen(); auswertungSichtbar();
 </script>
 </body>
 </html>

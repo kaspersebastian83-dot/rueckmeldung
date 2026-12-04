@@ -77,7 +77,6 @@ let browser, server, altRoot = '';
   const fokus = async () => { const n = await page.evaluate(() => window.__uebungGeprueft || 0); await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await page.waitForFunction(n => window.__uebungGeprueft > n, n); };
   const hinweise = () => page.evaluate(() => ['#uebung-form', '#uebung-aus'].map(s => { const e = document.querySelector(s); return e ? e.textContent : null; }));
   const idb = () => page.evaluate(() => window.__idb);
-  const bild = () => page.evaluate(() => { const b = document.body.cloneNode(true); b.querySelectorAll('script').forEach(x => x.remove()); return b.innerHTML.replace(/1\.5\.[23]/g, 'X'); });
   const eintraege = rel => page.evaluate(async ([A, rel]) => { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(A); for (const t of rel) d = await d.getDirectoryHandle(t);
     try{ const r = []; for await (const [n] of (await d.getDirectoryHandle('_Rückmeldungen')).entries()) r.push(n); return r.sort(); }catch(e){ return null; } }, [A, rel]);
   const schreiben = async titel => {
@@ -88,16 +87,16 @@ let browser, server, altRoot = '';
 
   /* ---------- ohne Übung: wie 1.5.2, kein Hinweis ---------- */
   await griffe([], null);
-  await oeffnen(); const neuForm = await bild(), neuIdb = await idb();
+  await oeffnen(); const neuIdb = await idb();
   assert.deepEqual(await hinweise(), [null, null], 'normales Archiv: kein Hinweis');
   await oeffnen('/rueckmeldung/', '#auswertung'); await page.click('#a-laden'); await page.locator('#a-liste-karte').waitFor();
-  const neuAus = await bild(), neuAusIdb = await idb();
+  const neuAusIdb = await idb();
   assert.deepEqual(await hinweise(), [null, null]);
   if (altRoot){
-    await oeffnen('/alt/'); assert.equal(await bild(), neuForm, 'Formular wie 1.5.2'); assert.deepEqual(await idb(), neuIdb);
+    await oeffnen('/alt/'); assert.deepEqual(await idb(), neuIdb, 'Formular: Schreibzugriffe wie 1.5.2');   // 1.6.0: die Seite sieht mit Absicht anders aus (neues Layout) – verglichen werden nur noch die Schreibzugriffe
     await oeffnen('/alt/', '#auswertung'); await page.click('#a-laden'); await page.locator('#a-liste-karte').waitFor();
-    assert.equal(await bild(), neuAus, 'Auswertung wie 1.5.2'); assert.deepEqual(await idb(), neuAusIdb);
-    ok('ohne Übung: Formular und Auswertung wie Rückmeldung 1.5.2 (gleiche Seite, gleiche Schreibzugriffe), kein Hinweis');
+    assert.deepEqual(await idb(), neuAusIdb, 'Auswertung: Schreibzugriffe wie 1.5.2');
+    ok('ohne Übung: Formular und Auswertung mit den gleichen Schreibzugriffen wie Rückmeldung 1.5.2, kein Hinweis');
   } else ok('ohne Übung: kein Hinweis');
 
   /* ---------- Übung (Griffe wie die Projektzentrale sie setzt) ---------- */
