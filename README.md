@@ -2,7 +2,7 @@
 
 Formular, in dem Mitarbeiter Fehler, Auffälligkeiten, Verbesserungswünsche und Fragen zu den Büro-Apps der Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, ResultKit, PlanKit, BerichtKit, LexiKit, LektorKit, GlasKit, BelegKit, SpesenKit, BüroKit, TeamKit) aufschreiben – und eine Auswertung für den Betreuer, die sich leicht mit einer KI weiterverarbeiten lässt.
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/rueckmeldung/ · aktuelle Version **1.5.3**
+**App öffnen:** https://kaspersebastian83-dot.github.io/rueckmeldung/ · aktuelle Version **1.6.0**
 (Der Reiter „Auswertung“ ist für alle sichtbar. Direkt dorthin: `…/rueckmeldung/#auswertung`.)
 
 Übersicht der Suite: [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme).
@@ -10,6 +10,23 @@ Formular, in dem Mitarbeiter Fehler, Auffälligkeiten, Verbesserungswünsche und
 ## Datenschutz in einem Satz
 
 Die App läuft vollständig im Browser. **Rückmeldungen und Bilder werden nicht hochgeladen** – GitHub liefert nur den Programmcode (Content Security Policy mit `connect-src 'self'`). Gespeichert wird in einem Ordner auf dem Büro-Laufwerk.
+
+## Neu in 1.6.0 (04.12.2026, einfacheres Layout)
+
+Nur die Anordnung ist neu – Dateiformat, Speicherort, Dateinamen und Exporte sind unverändert.
+
+**Rückmeldung schreiben**
+- Ist das Programm gewählt (meist schon aus dem Link der App), steht statt der 18 Knöpfe eine Zeile „① LabelKit · Version … · Projekt …“ mit „anderes Programm“.
+- Oben nur noch das Nötige: Programm, Was ist es, ein Satz, Was ist passiert, Bild, Wie sehr stört es. Alles Freiwillige (was du tun wolltest, Wunsch, wie oft, Projekt, Version) steht zugeklappt unter „Mehr dazu sagen“ – ein Entwurf mit Eingaben dort klappt es wieder auf.
+- Kürzel steht direkt neben „Rückmeldung abschicken“; der Speicherort ist eine ruhige Zeile darunter (gelb nur, wenn etwas fehlt).
+- Anrede „du“ wie in der übrigen Suite.
+
+**Auswertung**
+- Lädt beim Öffnen von selbst, wenn der Browser den Speicherort schon lesen darf (der Knopf heißt danach „Neu laden“).
+- Liste links (Titel, Programm · Art · Kürzel · Datum, Status farbig, „kommt nicht weiter“ rot), der angeklickte Eintrag rechts daneben – kein Scrollen mehr unter die Tabelle.
+- **Bearbeitung** (Status, Notiz, Priorität, Gruppe, Speichern) steht in einem eigenen Kasten rechts neben dem Text, auf schmalen Fenstern direkt unter dem Titel. Der Status ist ein Klick auf einen Knopf statt eine Auswahlliste.
+- Bilder im Eintrag werden mit einem Klick groß.
+- „Export und Auswertung mit einer KI“ (auch CSV) ist zugeklappt, bis man es braucht.
 
 ## Neu in 1.5.3 (04.12.2026, Fehlersuche Dezember, Lauf 2, G5)
 
@@ -37,7 +54,7 @@ TeamKit, LexiKit, LektorKit und GlasKit stehen in der Programmliste (und mit Rep
 Verlinkt aus der Projektzentrale („Weitere Apps“), dem Handbuch und SpesenKit. Die Apps übergeben, was sie wissen: `…/rueckmeldung/?app=fotokit&version=1.17.1&projekt=26.0123` belegt Programm, Version und Projekt vor (nur leere Felder; ein gespeicherter Entwurf mit eigenen Eingaben geht vor, ein Entwurf nur aus Programm/Version/Projekt nicht; unbekannte Programme werden ignoriert). Programme: `projektzentrale`, `labelkit`, `fotokit`, `resultkit`, `plankit`, `berichtkit`, `lexikit`, `lektorkit`, `glaskit`, `belegkit`, `spesenkit`, `datenarchiv`, `buerokit`, `teamkit`, `buero`, `handbuch`, `suite`, `unbekannt`. FinanzKit verlinkt bewusst **nicht** hierher: Rückmeldungen liegen im Archivordner und sind für alle im Büro lesbar – Probleme in FinanzKit gehen direkt an Basti, ohne Zahlen und Screenshots (Audit Lauf 3, C14).
 
 1. Programm wählen, dann „Was ist es?“ (Fehler / Auffälligkeit / Verbesserungswunsch / Unklar / Hat gut geklappt).
-2. Ein Satz, worum es geht, und was passiert ist oder stört. Optional: was man tun wollte, was man erwartet hat, wie sehr es stört, wie oft, Projekt, Version.
+2. Ein Satz, worum es geht, und was passiert ist oder stört. Optional: wie sehr es stört; unter „Mehr dazu sagen“: was man tun wollte, was man erwartet hat, wie oft, Projekt, Version.
 3. Optional ein Screenshot (Strg+V, hineinziehen oder Datei wählen; höchstens 3, werden auf 1800 px Breite verkleinert).
 4. Pflicht: Programm, Art, Titel, „Was ist passiert“ (bei Lob „Was hat gut geklappt?“), Kürzel. Der Entwurf bleibt erhalten, wenn der Tab geschlossen wird; das Kürzel wird gemerkt.
 
@@ -52,7 +69,7 @@ Nach einem Browserneustart fragt der Browser einmal nach „Zugriff erlauben“.
 
 ## Auswertung
 
-Reiter „Auswertung“ → „Rückmeldungen laden“. Filter nach Status, Programm, Art und Stichwort; ein Klick auf eine Zeile zeigt alle Angaben samt Bildern. Status, Priorität, Gruppe und Notiz werden direkt an der Datei gespeichert (frisch lesen → nur `bearbeitung` ändern → schreiben; die Angaben der Mitarbeiter bleiben unberührt).
+Reiter „Auswertung“ – lädt von selbst, sonst „Rückmeldungen laden“. Filter nach Status, Programm, Art und Stichwort; ein Klick auf eine Zeile zeigt rechts alle Angaben samt Bildern und daneben den Kasten „Bearbeitung“. Status, Priorität, Gruppe und Notiz werden direkt an der Datei gespeichert (frisch lesen → nur `bearbeitung` ändern → schreiben; die Angaben der Mitarbeiter bleiben unberührt).
 
 Status: `neu`, `rueckfrage` (Rückfrage an den Mitarbeiter), `in-arbeit`, `erledigt`, `abgelehnt`.
 

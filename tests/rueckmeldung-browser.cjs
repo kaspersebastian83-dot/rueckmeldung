@@ -36,7 +36,11 @@ let page;
   // 3. Ordner einrichten (OPFS statt echtem Dialog), zweite Rückmeldung mit Bild
   await page.evaluate(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('rm-test', {create: true}); });
   await page.click('#b-neu'); await page.click('#s-wahl'); await page.waitForFunction(() => /rm-test/.test(document.querySelector('#speicherort').textContent));
-  await pick('app','plankit'); await pick('art','wunsch'); await pick('dring','stoert'); await pick('haeuf','immer');
+  await pick('app','plankit'); await pick('art','wunsch'); await pick('dring','stoert');
+  // 1.6.0: Programm gewählt → eine Zeile statt aller Knöpfe; Freiwilliges steht unter „Mehr dazu sagen“
+  assert.equal(await page.locator('#c-app').isVisible(), false); assert.match(await page.locator('#app-kurz').textContent(), /PlanKit/);
+  await page.click('#app-aendern'); assert.equal(await page.locator('#c-app').isVisible(), true); await pick('app','plankit'); assert.equal(await page.locator('#c-app').isVisible(), false);
+  assert.equal(await page.locator('#f-soll').isVisible(), false); await page.click('#mehr summary'); await pick('haeuf','immer');
   await page.fill('#f-titel', 'Karte größer'); await page.fill('#f-was', 'Die Karte ist zu klein.'); await page.fill('#f-soll', 'Mehr Platz.'); await page.fill('#f-projekt', '26.0123 Köln');
   await page.setInputFiles('#f-datei', {name: 'x.png', mimeType: 'image/png', buffer: png(40, 30)}); await page.waitForSelector('#bilder img');
   await page.click('#b-senden'); await page.waitForSelector('#fertig:not([hidden])');
@@ -47,12 +51,13 @@ let page;
   await page.click('#b-neu'); await pick('app','spesenkit'); assert.equal(await page.inputValue('#f-kuerzel'), 'Dr. Ka'); await pick('art','lob'); assert.equal(await page.locator('label[for=f-was]').textContent(), 'Was hat gut geklappt?'); await page.fill('#f-titel', 'Monatsabschluss top'); await page.fill('#f-was', 'Ging schnell.'); await page.click('#b-senden'); await page.waitForSelector('#fertig:not([hidden])');
   // 4. Auswertung
   await page.evaluate(() => { location.hash = 'auswertung'; }); await page.waitForSelector('#tab-aus:not([hidden])');
-  await page.click('#tab-aus'); await page.click('#a-laden'); await page.waitForSelector('#a-tbody tr[data-id]');
+  await page.click('#tab-aus'); await page.waitForSelector('#a-tbody tr[data-id]');   // 1.6.0: lädt von selbst, wenn der Ordner lesbar ist
+  assert.equal(await page.locator('#a-laden').textContent(), 'Neu laden'); await page.click('#a-laden'); await page.waitForSelector('#a-tbody tr[data-id]');
   assert.equal(await page.locator('#a-tbody tr[data-id]').count(), 2 + 0 + 0 === 2 ? 2 : 2); // PlanKit + SpesenKit im Ordner (die erste liegt im Download)
   assert.match(await page.locator('#a-zaehler').textContent(), /2 von 2 Einträgen · 2 offen/);
   await page.locator('#a-tbody tr[data-id]', {hasText: 'Karte größer'}).click();
   assert.match(await page.locator('#a-detail').textContent(), /Mehr Platz/); await page.waitForSelector('#d-bilder img');
-  await page.selectOption('#d-status', 'in-arbeit'); await page.selectOption('#d-prio', 'hoch'); await page.fill('#d-gruppe', 'PlanKit Layout'); await page.fill('#d-notiz', 'Läuft');
+  await page.click('input[name="d-status"][value="in-arbeit"]'); await page.selectOption('#d-prio', 'hoch'); await page.fill('#d-gruppe', 'PlanKit Layout'); await page.fill('#d-notiz', 'Läuft');
   await page.click('#d-speichern'); await page.waitForFunction(() => /Gespeichert/.test(document.querySelector('#d-info')?.textContent || ''));
   const gespeichert = await page.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('rm-test'); for await (const [n, h] of d.entries()) if (n.endsWith('.json')) { const j = JSON.parse(await (await h.getFile()).text()); if (j.titel === 'Karte größer') return j; } });
   assert.equal(gespeichert.bearbeitung.status, 'in-arbeit'); assert.equal(gespeichert.bearbeitung.prioritaet, 'hoch'); assert.equal(gespeichert.was_passiert, 'Die Karte ist zu klein.', 'Angaben der Person bleiben unverändert');
@@ -61,17 +66,18 @@ let page;
   await page.selectOption('#x-app', 'spesenkit'); assert.equal(await page.locator('#a-tbody tr[data-id]').count(), 1); await page.selectOption('#x-app', '');
   await page.fill('#x-text', 'karte'); assert.equal(await page.locator('#a-tbody tr[data-id]').count(), 1); await page.fill('#x-text', '');
   // 5. KI-Export
+  await page.click('#a-ki > summary');   // 1.6.0: Export und KI sind zugeklappt
   const dl = page.waitForEvent('download'); await page.click('#k-export'); const md = fs.readFileSync(await (await dl).path(), 'utf8');
   assert.match(md, /kaspersebastian83-dot\/Probenplan/); assert.match(md, /Karte größer/); assert.match(md, /Monatsabschluss top/); assert.match(md, /Nichts erfinden|Nichts erfinden\./); assert.match(md, /```json/);
   assert.doesNotMatch(md, /<script/); fs.writeFileSync(path.join(os.tmpdir(), 'rueckmeldung-beispiel-ki-export.md'), md);
   const id1 = gespeichert.id;
   // 6. KI-Antwort einspielen
-  await page.click('#a-ki summary');
+  await page.click('#k-antwort-box summary');
   await page.fill('#k-antwort', 'Hier die Auswertung:\n```json\n[{"id":"' + id1 + '","status":"erledigt","prioritaet":"mittel","gruppe":"Layout","hinweis":"Kartenbreite anpassen."},{"id":"R-gibt-es-nicht","status":"neu"},{"id":"' + id1 + '","status":"kaputt"}]\n```');
   await page.click('#k-pruefen'); assert.match(await page.locator('#k-info').textContent(), /1 Eintrag.*bereit.*unbekannte ID.*ungültiger Status/);
   await page.click('#k-uebernehmen'); await page.waitForFunction(() => /aktualisiert/.test(document.querySelector('#k-info').textContent));
   await page.selectOption('#x-status', ''); await page.locator('#a-tbody tr[data-id]', {hasText: 'Karte größer'}).click();
-  assert.match(await page.locator('#a-detail').textContent(), /Kartenbreite anpassen/); assert.equal(await page.inputValue('#d-status'), 'erledigt'); assert.equal(await page.inputValue('#d-notiz'), 'Läuft', 'manuelle Notiz bleibt');
+  assert.match(await page.locator('#a-detail').textContent(), /Kartenbreite anpassen/); assert.equal(await page.locator('input[name="d-status"]:checked').getAttribute('value'), 'erledigt'); assert.equal(await page.inputValue('#d-notiz'), 'Läuft', 'manuelle Notiz bleibt');
   // 7. CSV
   const dc = page.waitForEvent('download'); await page.click('#k-csv'); const csv = fs.readFileSync(await (await dc).path(), 'utf8');
   assert.ok(csv.startsWith('﻿"ID";"Datum"')); assert.match(csv, /Karte größer/);
@@ -81,33 +87,33 @@ let page;
   await page.setViewportSize({width: 1280, height: 1000}); await page.click('#tab-aus'); await page.screenshot({path: path.join(process.env.SCREENSHOT_DIR || os.tmpdir(), 'rueckmeldung-shot-aus.png'), fullPage: true});
   // Aus einer App geöffnet: Programm, Version und Projekt vorbelegt; unbekannte Werte ignoriert (1.1.0)
   const base = `http://127.0.0.1:${server.address().port}/index.html`;
-  await page.goto(base + '?app=fotokit&version=1.17.1&projekt=26.0999%20Test'); await page.waitForSelector('#c-app input');
+  await page.goto(base + '?app=fotokit&version=1.17.1&projekt=26.0999%20Test'); await page.waitForSelector('#c-app input', {state: 'attached'});
   assert.equal(await page.locator('input[name=app][value=fotokit]').isChecked(), true);
   assert.equal(await page.inputValue('#f-version'), '1.17.1'); assert.equal(await page.inputValue('#f-projekt'), '26.0999 Test');
   const frisch = await (await browser.newContext()).newPage();   // eigener Browser-Speicher, kein Entwurf
-  await frisch.goto(base + '?app=<b>x</b>&version=9'); await frisch.waitForSelector('#c-app input');
+  await frisch.goto(base + '?app=<b>x</b>&version=9'); await frisch.waitForSelector('#c-app input', {state: 'attached'});
   assert.equal(await frisch.locator('input[name=app]:checked').count(), 0); assert.equal(await frisch.inputValue('#f-version'), '9');
   assert.equal(await frisch.locator('label.chip', {hasText: 'Datenarchiv'}).count(), 1);
   // 1.2.1: Nur vorbelegte Felder ergeben keinen Entwurf – die nächste App mit eigenem Link wird nicht überdeckt
-  await page.goto(base + '?app=plankit&version=1.37.1&projekt=26.0456'); await page.waitForSelector('#c-app input');
+  await page.goto(base + '?app=plankit&version=1.37.1&projekt=26.0456'); await page.waitForSelector('#c-app input', {state: 'attached'});
   assert.equal(await page.locator('input[name=app][value=plankit]').isChecked(), true, 'Link der zweiten App gewinnt');
   assert.equal(await page.inputValue('#f-version'), '1.37.1'); assert.equal(await page.inputValue('#f-projekt'), '26.0456');
   assert.equal(await page.evaluate(() => localStorage.getItem('rueckmeldung:entwurf')), null, 'kein Entwurf ohne eigene Eingaben');
   // alter Entwurf (aus 1.2.0) nur mit Programm/Version/Projekt: der Link gewinnt
   await page.evaluate(() => localStorage.setItem('rueckmeldung:entwurf', JSON.stringify({app: 'fotokit', art: '', dring: '', haeuf: '', titel: '', tat: '', was: '', soll: '', projekt: '26.0123', version: '1.20.1'})));
-  await page.goto(base + '?app=berichtkit&version=1.1.0&projekt=26.0790'); await page.waitForSelector('#c-app input');
+  await page.goto(base + '?app=berichtkit&version=1.1.0&projekt=26.0790'); await page.waitForSelector('#c-app input', {state: 'attached'});
   assert.equal(await page.locator('input[name=app][value=berichtkit]').isChecked(), true, 'BerichtKit aus der Spektron-Leiste vorgewählt');
-  await page.goto(base + '?app=belegkit&version=2.0.0&projekt=26.0789'); await page.waitForSelector('#c-app input');
+  await page.goto(base + '?app=belegkit&version=2.0.0&projekt=26.0789'); await page.waitForSelector('#c-app input', {state: 'attached'});
   assert.equal(await page.locator('input[name=app][value=belegkit]').isChecked(), true); assert.equal(await page.inputValue('#f-version'), '2.0.0'); assert.equal(await page.inputValue('#f-projekt'), '26.0789');
   // 1.5.0 (C15): jede Kennung, die eine Spektron-App sendet, steht in der Liste; FinanzKit bewusst nicht (C14)
   for (const k of ['projektzentrale', 'labelkit', 'fotokit', 'resultkit', 'plankit', 'berichtkit', 'lexikit', 'lektorkit', 'glaskit', 'belegkit', 'spesenkit', 'datenarchiv', 'buerokit', 'teamkit', 'handbuch'])
     assert.equal(await page.locator(`input[name=app][value=${k}]`).count(), 1, 'fehlt in der Programmliste: ' + k);
   assert.equal(await page.locator('input[name=app][value=finanzkit]').count(), 0, 'FinanzKit gehört nicht in die Liste (C14)');
   const tk = await (await browser.newContext()).newPage();
-  await tk.goto(base + '?app=teamkit&version=0.5.1'); await tk.waitForSelector('#c-app input');
+  await tk.goto(base + '?app=teamkit&version=0.5.1'); await tk.waitForSelector('#c-app input', {state: 'attached'});
   assert.equal(await tk.locator('input[name=app][value=teamkit]').isChecked(), true, 'TeamKit aus dem Link vorgewählt');
   // Entwurf mit eigenen Eingaben geht weiterhin vor
-  await page.fill('#f-titel', 'Halb fertig'); await page.goto(base + '?app=labelkit&version=3.0.0'); await page.waitForSelector('#c-app input');
+  await page.fill('#f-titel', 'Halb fertig'); await page.goto(base + '?app=labelkit&version=3.0.0'); await page.waitForSelector('#c-app input', {state: 'attached'});
   assert.equal(await page.inputValue('#f-titel'), 'Halb fertig'); assert.equal(await page.locator('input[name=app][value=belegkit]').isChecked(), true); assert.equal(await page.inputValue('#f-version'), '2.0.0');
   // 1.2.1: Einfügen in ein Textfeld mit Text UND Bild (Excel) fügt den Text ein, ohne Text kommt das Bild in die Ablage
   const einfuegen = mitText => page.evaluate(async mitText => {
