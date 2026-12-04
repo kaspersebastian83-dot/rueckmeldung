@@ -22,6 +22,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # tests/uebung-browser.cjs vergleicht mit Rückmeldung 1.5.2 aus der Git-Historie
+      - name: Projektzentrale daneben holen (echte Übung für tests/uebung-browser.cjs)
+        env:
+          ZWEIG: ${{ github.head_ref }}
+        run: git clone --quiet --depth 1 --branch "$ZWEIG" https://github.com/kaspersebastian83-dot/projektzentrale.git ../projektzentrale 2>/dev/null || git clone --quiet --depth 1 https://github.com/kaspersebastian83-dot/projektzentrale.git ../projektzentrale
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -32,3 +38,8 @@ jobs:
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - name: Feedback form (fields, draft, save, evaluation, AI export/import) in the real browser
         run: node tests/rueckmeldung-browser.cjs chromium
+      - name: Practice note (Übung der Projektzentrale, G5) – with the real Projektzentrale and Rückmeldung 1.5.2 from history
+        run: node tests/uebung-browser.cjs chromium
+        env:
+          PROJEKTZENTRALE_PFLICHT: '1'
+          GIT_HISTORIE_PFLICHT: '1'
