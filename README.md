@@ -2,7 +2,7 @@
 
 Formular, in dem Mitarbeiter Fehler, Auffälligkeiten, Verbesserungswünsche und Fragen zu den Büro-Apps der Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, ResultKit, PlanKit, BerichtKit, LexiKit, LektorKit, GlasKit, BelegKit, SpesenKit, BüroKit, TeamKit) aufschreiben – und eine Auswertung für den Betreuer, die sich leicht mit einer KI weiterverarbeiten lässt.
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/rueckmeldung/ · aktuelle Version **1.5.2**
+**App öffnen:** https://kaspersebastian83-dot.github.io/rueckmeldung/ · aktuelle Version **1.5.3**
 (Der Reiter „Auswertung“ ist für alle sichtbar. Direkt dorthin: `…/rueckmeldung/#auswertung`.)
 
 Übersicht der Suite: [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme).
@@ -10,6 +10,10 @@ Formular, in dem Mitarbeiter Fehler, Auffälligkeiten, Verbesserungswünsche und
 ## Datenschutz in einem Satz
 
 Die App läuft vollständig im Browser. **Rückmeldungen und Bilder werden nicht hochgeladen** – GitHub liefert nur den Programmcode (Content Security Policy mit `connect-src 'self'`). Gespeichert wird in einem Ordner auf dem Büro-Laufwerk.
+
+## Neu in 1.5.3 (04.12.2026, Fehlersuche Dezember, Lauf 2, G5)
+
+- **Übung:** Während der Übung der Projektzentrale (Handbuch „Lernen durch Machen“, „Abrechnung mit BelegKit“) steht oben im Formular und in der Auswertung gelb: „Du bist gerade in der Übung – diese Rückmeldung landet im Übungsordner und kommt nicht an. Bitte erst in der Projektzentrale „Übung beenden“, dann hier schreiben.“ Erkannt wie in BüroKit 1.13.1: Es gibt im Browser den Eintrag `archiv-echt` (setzt nur die Projektzentrale) und der Archivordner liegt genau in `_Spektron-Uebung\Übung <Kürzel>`. Nur wenn die Rückmeldung wirklich dorthin ginge – mit einem selbst gewählten Ordner kommt kein Hinweis. Geprüft beim Öffnen, nach der Wahl eines Ordners, nach dem Abschicken, beim Laden der Auswertung und beim Zurückkommen ins Fenster. Gespeichert wird weiter nur dort, wo bisher; nichts wird ins echte Archiv umgeleitet. Ohne Übung ist alles wie in 1.5.2.
 
 ## Neu in 1.5.2 (02.12.2026, nach dem Sweep)
 

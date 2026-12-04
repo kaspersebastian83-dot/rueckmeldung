@@ -49,6 +49,9 @@ button.btn:hover:not(:disabled){filter:brightness(1.07)}
 .leiste{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .status{padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:12px;border:1px solid var(--line);background:var(--chip)}
 .status.ok{border-color:var(--ok)} .status.warn{border-color:var(--warn)} .status.err{border-color:var(--err)}
+/* 1.5.3 (G5): gelber Hinweis während der Übung der Projektzentrale */
+.status.uebung{background:#fff3c4;border-color:#d9a400;color:#3d2c00;font-size:14px;font-weight:600}
+@media (prefers-color-scheme:dark){ .status.uebung{background:#3d3210;border-color:#e2b34f;color:#ffe9a8} }
 .fehler{color:var(--err);font-size:13px;margin-top:4px}
 .bilder{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 .bilder figure{margin:0;position:relative}
@@ -171,7 +174,7 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
 <script>
 'use strict';
 /* ===== Konfiguration ===== */
-const APP_VERSION = '1.5.2', FORMAT = 'spektron-rueckmeldung', FORMAT_VERSION = 1;
+const APP_VERSION = '1.5.3', FORMAT = 'spektron-rueckmeldung', FORMAT_VERSION = 1;
 const APPS = [
   {k:'projektzentrale', t:'Projektzentrale', repo:'kaspersebastian83-dot/Projektzentrale', rolle:'Hub: Projekte, Projektdaten, Arbeitszettel einlesen, Anlagen (Word), Absprung in die Apps'},
   {k:'labelkit',  t:'① LabelKit',  repo:'kaspersebastian83-dot/labelkit',      rolle:'Proben erfassen, Etiketten, Laborübergabe, PN 98, Feldbögen'},
@@ -264,6 +267,33 @@ async function ordnerWaehlen() {
   if (!window.showDirectoryPicker) { alert('Dieser Browser kann keinen Ordner wählen. Bitte Chrome oder Edge verwenden.'); return false; }
   let h; try { h = await window.showDirectoryPicker({mode: 'readwrite'}); } catch (e) { return false; }
   await kvSet(await idb('rueckmeldung'), 'ordner', h); return true;
+}
+
+/* ===== 1.5.3 (G5): Übung der Projektzentrale – Erkennung wie BüroKit 1.13.1 (uebungPruefen) =====
+   Während der Übung zeigt „archiv“ (mosaik-suite) auf <echtes Archiv>/_Spektron-Uebung/Übung <Kürzel>, der echte Archivordner liegt
+   unter „archiv-echt“. Übung = „archiv-echt“ da UND archiv-echt.resolve(archiv) ist genau [„_Spektron-Uebung“, „Übung …“].
+   Der Hinweis kommt nur, wenn die Rückmeldung wirklich dorthin ginge: Ein selbst gewählter Ordner geht vor (ordnerAufloesen).
+   Nur lesen – geschrieben wird weiter nur dort, wo bisher; nichts wird ins echte Archiv umgeleitet, die Übung wird nicht beendet. */
+const UEB_ORDNER = '_Spektron-Uebung';
+const UEB_TEXT = 'Du bist gerade in der Übung – diese Rückmeldung landet im Übungsordner und kommt nicht an. Bitte erst in der Projektzentrale „Übung beenden“, dann hier schreiben.';
+async function inUebung() {
+  try {
+    if (await kvGet(await idb('rueckmeldung'), 'ordner')) return false;
+    const db = await idb('mosaik-suite'), a = await kvGet(db, 'archiv'), echt = a ? await kvGet(db, 'archiv-echt') : null;
+    const pfad = echt && echt.kind === 'directory' && echt.resolve ? await echt.resolve(a) : null;
+    return Array.isArray(pfad) && pfad.length === 2 && String(pfad[0]).normalize('NFC') === UEB_ORDNER && /^Übung \S/.test(String(pfad[1]).normalize('NFC'));
+  } catch (e) { return false; }
+}
+/* Gelber Hinweis oben im Formular und in der Auswertung; geprüft beim Öffnen, nach der Wahl eines Ordners, nach dem Abschicken,
+   beim Laden der Auswertung und beim Zurückkommen ins Fenster (z. B. nach „Übung beenden“ in der Projektzentrale). */
+async function uebungZeigen() {
+  const an = await inUebung();
+  for (const [id, seite] of [['uebung-form', '#seite-form'], ['uebung-aus', '#seite-aus']]) {
+    let el = document.getElementById(id);
+    if (!an) { if (el) el.remove(); continue; }
+    if (!el) { el = document.createElement('div'); el.id = id; el.className = 'status uebung'; el.setAttribute('role', 'status'); $(seite).prepend(el); }
+    el.textContent = UEB_TEXT;
+  }
 }
 
 /* ===== Datei-Helfer ===== */
@@ -400,6 +430,7 @@ function fertig(id, text) {
   window.scrollTo(0, 0); $('#b-neu').focus();
 }
 async function speicherortAnzeigen() {
+  uebungZeigen();   // 1.5.3 (G5)
   const el = $('#speicherort'), o = await ordnerAufloesen(false);
   el.className = 'status';
   if (o.dir) { el.classList.add('ok'); el.innerHTML = `✓ Ihre Rückmeldung wird gespeichert in: <b>${esc(o.quelle)}</b>`; }
@@ -418,7 +449,7 @@ async function ordnerFuerAuswertung() {
 }
 function aStatus(text, art) { const el = $('#a-status'); el.hidden = !text; el.className = 'status ' + (art || ''); el.textContent = text || ''; }
 async function laden() {
-  aStatus('Lade …');
+  aStatus('Lade …'); uebungZeigen();   // 1.5.3 (G5)
   const o = await ordnerFuerAuswertung();
   if (!o.dir) { aStatus('Kein Zugriff auf den Speicherort. Bitte „Speicherort wählen …“ klicken.', 'warn'); return; }
   const liste = [], kaputt = [];
@@ -609,6 +640,7 @@ function auswertungSichtbar() {
   reiter(location.hash === '#auswertung' ? 'aus' : 'form');   // auch beim Zurück-Knopf: Anzeige folgt der Adresse
 }
 window.addEventListener('hashchange', auswertungSichtbar);
+window.addEventListener('focus', () => { uebungZeigen(); });   // 1.5.3 (G5): Übung inzwischen beendet oder begonnen?
 formInit(); vorbelegen(); auswertungInit(); speicherortAnzeigen(); auswertungSichtbar();
 </script>
 </body>
