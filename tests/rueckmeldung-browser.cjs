@@ -106,7 +106,7 @@ let page;
   await page.goto(base + '?app=belegkit&version=2.0.0&projekt=26.0789'); await page.waitForSelector('#c-app input', {state: 'attached'});
   assert.equal(await page.locator('input[name=app][value=belegkit]').isChecked(), true); assert.equal(await page.inputValue('#f-version'), '2.0.0'); assert.equal(await page.inputValue('#f-projekt'), '26.0789');
   // 1.5.0 (C15): jede Kennung, die eine Spektron-App sendet, steht in der Liste; FinanzKit bewusst nicht (C14)
-  for (const k of ['projektzentrale', 'labelkit', 'fotokit', 'resultkit', 'plankit', 'berichtkit', 'lexikit', 'lektorkit', 'glaskit', 'belegkit', 'spesenkit', 'datenarchiv', 'buerokit', 'teamkit', 'handbuch'])
+  for (const k of ['projektzentrale', 'labelkit', 'fotokit', 'resultkit', 'plankit', 'berichtkit', 'lexikit', 'lektorkit', 'glaskit', 'rundgangkit', 'belegkit', 'spesenkit', 'datenarchiv', 'buerokit', 'teamkit', 'handbuch'])
     assert.equal(await page.locator(`input[name=app][value=${k}]`).count(), 1, 'fehlt in der Programmliste: ' + k);
   assert.equal(await page.locator('input[name=app][value=finanzkit]').count(), 0, 'FinanzKit gehört nicht in die Liste (C14)');
   const tk = await (await browser.newContext()).newPage();

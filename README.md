@@ -2,7 +2,7 @@
 
 Formular, in dem Mitarbeiter Fehler, Auffälligkeiten, Verbesserungswünsche und Fragen zu den Büro-Apps der Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, ResultKit, PlanKit, BerichtKit, LexiKit, LektorKit, GlasKit, BelegKit, SpesenKit, BüroKit, TeamKit) aufschreiben – und eine Auswertung für den Betreuer, die sich leicht mit einer KI weiterverarbeiten lässt.
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/rueckmeldung/ · aktuelle Version **1.6.0**
+**App öffnen:** https://kaspersebastian83-dot.github.io/rueckmeldung/ · aktuelle Version **1.6.1**
 (Der Reiter „Auswertung“ ist für alle sichtbar. Direkt dorthin: `…/rueckmeldung/#auswertung`.)
 
 Übersicht der Suite: [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme).
@@ -10,6 +10,10 @@ Formular, in dem Mitarbeiter Fehler, Auffälligkeiten, Verbesserungswünsche und
 ## Datenschutz in einem Satz
 
 Die App läuft vollständig im Browser. **Rückmeldungen und Bilder werden nicht hochgeladen** – GitHub liefert nur den Programmcode (Content Security Policy mit `connect-src 'self'`). Gespeichert wird in einem Ordner auf dem Büro-Laufwerk.
+
+## Neu in 1.6.1 (05.12.2026)
+
+- **RundgangKit** (360°-Rundgang, Repo `rundgangkit`) steht in der Programmliste und mit Repository in der KI-Übergabe; `?app=rundgangkit` wählt es vor (so verlinkt RundgangKit 0.1.0 oben rechts).
 
 ## Neu in 1.6.0 (04.12.2026, einfacheres Layout)
 
